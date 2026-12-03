@@ -11,7 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PageFx } from "@/components/fx/page-fx";
 import { getSiteSettings } from "@/lib/site-settings";
-import { themeCssFor, themeMode } from "@/lib/themes";
+import { EARLY_THEME_SCRIPT, THEMES_CSS, themeMode } from "@/lib/themes";
 
 // Self-hosted at build time (no render-blocking request to Google). Rarely used faces are not preloaded.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -74,8 +74,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     // It only ignores attribute differences on these three tags, not their children.
     <html lang="bn" data-theme={theme} data-bg={background} className={`${FONT_VARIABLES}${dark ? " dark" : ""}`} style={{ colorScheme: dark ? "dark" : "light" }} suppressHydrationWarning>
       <head suppressHydrationWarning>
-        {/* The site theme Ustadhji chose: only that theme's CSS is sent. */}
-        <style id="theme-css" dangerouslySetInnerHTML={{ __html: themeCssFor(theme) }} />
+        {/* Every theme's CSS (small): the site default is on <html data-theme>, a visitor may switch to another on their own device. */}
+        <style id="theme-css" dangerouslySetInnerHTML={{ __html: THEMES_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: EARLY_THEME_SCRIPT }} />
         {/* Without JavaScript nothing may stay hidden waiting for an entrance animation. */}
         <noscript>
           <style>{".fx-pending [data-reveal]{opacity:1!important;transform:none!important}"}</style>
@@ -84,7 +85,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script dangerouslySetInnerHTML={{ __html: EARLY_INSTALL_CAPTURE }} />
       </head>
       <body className="antialiased" suppressHydrationWarning>
-        <ThemeProvider>
+        <ThemeProvider siteTheme={theme}>
           <PageFx id={background} />
           <TooltipProvider delayDuration={300}>
             <PwaProvider>{children}</PwaProvider>

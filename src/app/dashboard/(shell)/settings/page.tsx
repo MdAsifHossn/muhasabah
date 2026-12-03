@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { CardSection } from "@/components/design/card-section";
 import { PageHeader } from "@/components/design/page-header";
+import { MyTheme } from "@/components/theme/my-theme";
 import { AppearanceEditor } from "@/components/theme/appearance-editor";
 import { isStaffRole, requireUser } from "@/lib/permissions";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -23,10 +24,14 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description={staff ? "পুরো সাইটের থিম ও ব্যাকগ্রাউন্ড এখান থেকে ঠিক করুন — সবাই একই চেহারা দেখবে।" : "সাইটের থিম ও চেহারা উস্তাদজি ঠিক করে দেন।"} />
+      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description={staff ? "নিজের ডিভাইসের থিম বেছে নিন; উস্তাদজি হিসেবে পুরো সাইটের ডিফল্টও ঠিক করতে পারবেন।" : "সাইটের থিম উস্তাদজি ঠিক করেন। চাইলে আপনি শুধু নিজের ডিভাইসের জন্য আলাদা থিম বেছে নিতে পারেন।"} />
+
+      <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> আমার থিম (শুধু এই ডিভাইসে)</span>} description="শুধু আপনি দেখবেন — অন্য কারও চেহারা বদলাবে না। না বাছলে সাইটের থিম চলবে।">
+        <MyTheme siteTheme={settings.theme} />
+      </CardSection>
 
       {staff ? (
-        <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> সাইটের চেহারা</span>} description="৪২টি থিম ও ৫টি ব্যাকগ্রাউন্ড। প্রকাশ করলে সব ব্যবহারকারী ও অতিথি একই চেহারা দেখবে।">
+        <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> সাইটের ডিফল্ট চেহারা (সবার জন্য)</span>} description="প্রকাশ করলে যারা নিজে থিম বাছেননি, তারা সবাই এটাই দেখবে।">
           <AppearanceEditor savedTheme={settings.theme} savedBackground={settings.background} />
         </CardSection>
       ) : null}

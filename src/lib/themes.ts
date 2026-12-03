@@ -191,3 +191,12 @@ export function themeCssFor(id: string) {
 
 /** CSS for every theme (≈10 KB) — only the Ustadhji appearance editor loads this, for live previews. */
 export const THEMES_CSS = [derived("dark"), derived("light"), ...SPECS.filter((spec) => !spec.id.startsWith("noor-")).map(inputs)].join("\n");
+
+/** Where a visitor's own (this-device-only) theme choice is kept. Absent = follow the theme Ustadhji set for the site. */
+export const THEME_STORAGE_KEY = "muhasabah-theme";
+
+/**
+ * Runs in <head> before first paint: if this device has its own theme, apply it (no flash). Kept tiny —
+ * the id→mode map is the only data it needs, since every theme's CSS ships with the page.
+ */
+export const EARLY_THEME_SCRIPT = `(function(){try{var m=${JSON.stringify(Object.fromEntries(SPECS.map((spec) => [spec.id, spec.mode === "dark" ? 1 : 0])))};var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t&&t in m){var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",m[t]===1);r.style.colorScheme=m[t]===1?"dark":"light"}}catch(e){}})();`;

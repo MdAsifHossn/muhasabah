@@ -6,12 +6,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { previewBackground } from "@/components/fx/page-fx";
-import { previewTheme } from "@/components/theme/theme-provider";
+import { previewTheme, restoreTheme, setLocalTheme } from "@/components/theme/theme-provider";
 import { ThemePicker } from "@/components/theme/theme-picker";
 import { actionErrorMessage } from "@/lib/action-error";
 import { saveSiteAppearance } from "@/lib/actions/site-settings";
 import { BACKGROUNDS, type BackgroundId } from "@/lib/hero-scenes";
-import { THEMES, THEMES_CSS } from "@/lib/themes";
+import { THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -38,7 +38,7 @@ export function AppearanceEditor({ savedTheme, savedBackground }: { savedTheme: 
 
   function revert() {
     setTheme(savedTheme);
-    previewTheme(savedTheme);
+    restoreTheme();
     chooseScene(savedBackground);
   }
 
@@ -47,6 +47,7 @@ export function AppearanceEditor({ savedTheme, savedBackground }: { savedTheme: 
     setPending(true);
     try {
       await saveSiteAppearance({ theme, heroScene: scene });
+      setLocalTheme(null); // the one who publishes sees exactly what everybody will see
       toast.success("প্রকাশ হয়েছে — এখন থেকে সবাই এই চেহারা দেখবে।");
       router.refresh();
     } catch (error) {
@@ -58,9 +59,6 @@ export function AppearanceEditor({ savedTheme, savedBackground }: { savedTheme: 
 
   return (
     <div className="space-y-8">
-      {/* CSS of every theme, only here, so choosing one previews instantly. */}
-      <style dangerouslySetInnerHTML={{ __html: THEMES_CSS }} />
-
       <div className="sticky top-16 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-background/95 px-4 py-3 shadow-card backdrop-blur lg:top-[4.5rem]">
         <p className="min-w-0 text-sm">
           <span className="text-muted-foreground">নির্বাচিত: </span>
