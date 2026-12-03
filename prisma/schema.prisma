@@ -401,7 +401,7 @@ model SiteSettings {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   key         String   @unique
   theme       String   @default("noor-dark")
-  heroScene   String   @default("night-desert")
+  heroScene   String   @default("none")
   updatedById String?
   updatedAt   DateTime @updatedAt
 }

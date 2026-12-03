@@ -158,7 +158,7 @@ function derived(mode: ThemeMode) {
     `--on-hero:#f6f8f6`,
     `--on-hero-muted:color-mix(in srgb, #fff 72%, var(--hero-2))`,
     `--reader-paper:color-mix(in srgb, var(--card) 70%, var(--background))`,
-    `--page-gradient:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--primary) ${dark ? 22 : 13}%, transparent) 0%, transparent 70%), radial-gradient(60% 50% at 100% 12%, color-mix(in srgb, var(--gold) ${dark ? 14 : 14}%, transparent) 0%, transparent 70%), radial-gradient(90% 60% at 50% 105%, color-mix(in srgb, var(--primary) ${dark ? 18 : 10}%, transparent) 0%, transparent 72%), linear-gradient(180deg, color-mix(in srgb, var(--primary) ${dark ? 6 : 4}%, var(--background)) 0%, var(--background) 100%)`,
+    `--page-gradient:radial-gradient(110% 55% at 50% -8%, color-mix(in srgb, var(--primary) ${dark ? 16 : 11}%, transparent) 0%, transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--primary) ${dark ? 4 : 3}%, var(--background)) 0%, var(--background) 100%)`,
     `color-scheme:${mode}`,
   ];
   const scope = 'html[data-theme]:not([data-theme^="noor-"])';

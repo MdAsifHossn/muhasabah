@@ -12,7 +12,7 @@ export const HERO_SCENES = [
 
 export type HeroSceneId = (typeof HERO_SCENES)[number]["id"];
 export const HERO_SCENE_IDS = new Set<string>(HERO_SCENES.map((scene) => scene.id));
-export const DEFAULT_HERO_SCENE: HeroSceneId = "night-desert";
+export const DEFAULT_HERO_SCENE: HeroSceneId = "none";
 export const DEFAULT_SITE_THEME = "noor-dark";
 
 /** Ids saved by the first (cartoon) version map onto the new scenes. */

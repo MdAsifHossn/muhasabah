@@ -117,11 +117,11 @@ export default async function HomePage({
 
       {/* ── Hero ── */}
       {/* The teal banner background spans the whole hero; compact text so the prayer card is visible on phones. */}
-      <section className="hero-surface">
+      <section className="hero-flow">
         <HeroScene id={site.heroScene} />
         <Reveal onScroll={false} stagger={0.12} className="relative mx-auto grid max-w-6xl grid-cols-1 gap-5 px-3 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-14 [&>*]:min-w-0">
           <div className="text-center lg:text-left">
-            <p data-reveal dir="rtl" className="quran-text mb-3 text-xl text-marble-200 sm:mb-4 sm:text-2xl lg:mb-6 lg:text-left lg:text-3xl">
+            <p data-reveal dir="rtl" className="quran-text mb-3 text-xl text-primary sm:mb-4 sm:text-2xl lg:mb-6 lg:text-left lg:text-3xl">
               بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
             </p>
             <h1 data-reveal className="mt-1 text-[1.75rem] font-bold leading-[1.25] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.2]">
@@ -137,7 +137,7 @@ export default async function HomePage({
                   <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="hero" className="min-w-0 flex-1 gap-1.5 rounded-[10px] px-2.5 sm:flex-none sm:px-6">
+              <Button asChild size="lg" variant="outline" className="min-w-0 flex-1 gap-1.5 rounded-[10px] px-2.5 sm:flex-none sm:px-6">
                 <Link href="/quran">
                   <BookOpenCheck className="size-4" /> কুরআন পড়ুন
                 </Link>
