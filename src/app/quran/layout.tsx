@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 
 /** Full-screen public Quran (outside the dashboard shell); the page owns its chrome. */
 export default function QuranLayout({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-dvh bg-background">{children}</div>;
+  return <div className="min-h-dvh">{children}</div>;
 }

@@ -92,7 +92,7 @@
   --on-hero-muted: #b9d6d3;
 
   --reader-paper: #fffcf5;
-  --page-gradient: linear-gradient(180deg, #f4f9f6 0%, #eaf3ef 55%, #e6f0ec 100%);
+  --page-gradient: radial-gradient(70% 55% at 0% 0%, rgb(20 120 100 / 0.13) 0%, transparent 70%), radial-gradient(60% 50% at 100% 12%, rgb(200 150 60 / 0.14) 0%, transparent 70%), radial-gradient(90% 60% at 50% 105%, rgb(20 120 100 / 0.10) 0%, transparent 72%), linear-gradient(180deg, #f1f8f5 0%, #e8f2ee 100%);
 
   color-scheme: light;
 }
@@ -160,7 +160,7 @@
   --hero-3: #0f5257;
 
   --reader-paper: #0d1f21;
-  --page-gradient: linear-gradient(165deg, #06272a 0%, #0a3236 52%, #072428 100%);
+  --page-gradient: radial-gradient(70% 55% at 0% 0%, rgb(30 170 150 / 0.20) 0%, transparent 70%), radial-gradient(60% 50% at 100% 12%, rgb(210 160 70 / 0.13) 0%, transparent 70%), radial-gradient(90% 60% at 50% 105%, rgb(30 170 150 / 0.16) 0%, transparent 72%), linear-gradient(180deg, #082d31 0%, #06272a 100%);
 
   color-scheme: dark;
 }
@@ -356,48 +356,33 @@
     box-shadow: var(--shadow-card);
   }
 
+  /* Cards pick up a faint wash of the theme colours so they sit inside the page gradient instead of on top of it. */
+  .surface,
+  [data-slot="card"] {
+    background-image: linear-gradient(150deg, color-mix(in srgb, var(--primary) 6%, transparent) 0%, transparent 58%, color-mix(in srgb, var(--gold) 5%, transparent) 100%);
+  }
+  html[data-theme^="mono"] .surface,
+  html[data-theme^="mono"] [data-slot="card"] {
+    background-image: none;
+  }
+
   .hairline {
     border-bottom: 1px solid var(--border);
   }
 
-  /* Signature banner: a deep gradient in the theme's colour with two soft lights that drift slowly. */
+  /* Hero banner: the theme's deep colour with soft corner lights (no top-to-bottom fade). Scenes paint on top. */
   .hero-surface {
     position: relative;
     isolation: isolate;
     overflow: hidden;
     color: var(--on-hero);
     background-color: var(--hero-2);
-    background-image: linear-gradient(140deg, var(--hero-1) 0%, var(--hero-2) 52%, var(--hero-3) 100%);
+    background-image:
+      radial-gradient(75% 95% at 100% 0%, color-mix(in srgb, var(--hero-3) 80%, transparent) 0%, transparent 62%),
+      radial-gradient(85% 90% at 0% 100%, color-mix(in srgb, var(--hero-1) 92%, transparent) 0%, transparent 64%);
   }
-  .hero-surface::before,
-  .hero-surface::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    border-radius: 9999px;
-    pointer-events: none;
-    filter: blur(38px);
-    will-change: transform;
-  }
-  .hero-surface::before {
-    width: 70%;
-    aspect-ratio: 1;
-    top: -38%;
-    right: -12%;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 46%, transparent), transparent 72%);
-    animation: hero-drift-a 22s ease-in-out infinite alternate;
-  }
-  .hero-surface::after {
-    width: 62%;
-    aspect-ratio: 1;
-    bottom: -42%;
-    left: -10%;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 52%, transparent), transparent 72%);
-    animation: hero-drift-b 26s ease-in-out infinite alternate;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hero-surface::before, .hero-surface::after { animation: none; }
-  }
+  /* Black & white themes are flat: no light pools at all. */
+  html[data-theme^="mono"] .hero-surface { background-image: none; }
 
   /* Pointed mihrab arch: rounded sides, an ogee-like crown on top. */
   .mihrab {

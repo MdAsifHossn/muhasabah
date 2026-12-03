@@ -1,8 +1,7 @@
 "use client";
 
-import { BookMarked, BookOpen, BookOpenCheck, CalendarDays, Library, Menu, Moon, ScrollText, Sparkles, Sun, UserPlus, UsersRound } from "lucide-react";
+import { BookMarked, BookOpen, BookOpenCheck, CalendarDays, Library, Menu, ScrollText, Sparkles, UserPlus, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { useTheme } from "@/components/theme/theme-provider";
 
 import {
   DropdownMenu,
@@ -14,8 +13,6 @@ import {
 
 /** Phone/tablet menu for visitors who are not signed in. */
 export function GuestMenu() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -58,9 +55,6 @@ export function GuestMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="h-10 rounded-lg" onSelect={(event) => { event.preventDefault(); setTheme(isDark ? "light" : "dark"); }}>
-          {isDark ? <Sun /> : <Moon />} {isDark ? "লাইট মোড" : "ডার্ক মোড"}
-        </DropdownMenuItem>
         <DropdownMenuItem asChild className="h-10 rounded-lg">
           <Link href="/login?mode=register">
             <UserPlus /> নতুন নিবন্ধন

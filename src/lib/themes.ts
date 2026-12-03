@@ -1,5 +1,5 @@
 /**
- * Site themes: 1 black & white + 15 dark + 15 light + 10 special = 41.
+ * Site themes: 2 black & white (flat, no gradient) + 15 dark + 15 light + 10 special = 42. Ustadhji picks ONE for the whole site.
  *
  * Each theme is only a handful of colours. The full token set (cards, borders, muted text, soft tints,
  * hero gradient, page wash …) is derived from them with CSS `color-mix`, so every theme is consistent
@@ -30,8 +30,9 @@ type Spec = {
 };
 
 const SPECS: Spec[] = [
-  /* ── black & white ── */
-  { id: "mono", name: "ব্ল্যাক অ্যান্ড হোয়াইট", mode: "dark", group: "mono", bg: "#000000", card: "#0c0c0c", primary: "#ffffff", accent: "#bdbdbd", fg: "#f5f5f5", onPrimary: "#000000", active: "#ffffff", activeFg: "#000000", mono: true },
+  /* ── black & white: flat colours, no gradients anywhere ── */
+  { id: "mono-dark", name: "ব্ল্যাক — সম্পূর্ণ কালো", mode: "dark", group: "mono", bg: "#000000", card: "#0c0c0c", primary: "#ffffff", accent: "#bdbdbd", fg: "#f5f5f5", onPrimary: "#000000", active: "#ffffff", activeFg: "#000000", mono: true },
+  { id: "mono-light", name: "হোয়াইট — সম্পূর্ণ সাদা", mode: "light", group: "mono", bg: "#ffffff", card: "#ffffff", primary: "#0a0a0a", accent: "#4a4a4a", fg: "#0a0a0a", onPrimary: "#ffffff", mono: true },
 
   /* ── dark (15; the first is the default look) ── */
   { id: "noor-dark", name: "নূর (ডিফল্ট)", mode: "dark", group: "dark", bg: "#0a1a1c", card: "#102427", primary: "#5fc4c0", accent: "#f4f1ea" },
@@ -85,12 +86,11 @@ export type ThemeInfo = (typeof THEMES)[number];
 
 export const DEFAULT_DARK = "noor-dark";
 export const DEFAULT_LIGHT = "noor-light";
-export const THEME_STORAGE_KEY = "muhasabah.theme.v2";
 export const THEME_IDS = new Set(SPECS.map((spec) => spec.id));
 export const themeMode = (id: string): ThemeMode => SPECS.find((spec) => spec.id === id)?.mode ?? "dark";
 
 export const GROUP_LABELS: Record<ThemeGroup, { title: string; note: string }> = {
-  mono: { title: "ব্ল্যাক অ্যান্ড হোয়াইট", note: "খাঁটি সাদা-কালো, কোনো রঙ নেই" },
+  mono: { title: "ব্ল্যাক অ্যান্ড হোয়াইট", note: "সম্পূর্ণ কালো ও সম্পূর্ণ সাদা — গ্রেডিয়েন্ট ছাড়া" },
   dark: { title: "ডার্ক থিম", note: "রাতে পড়ার জন্য — ১৫টি" },
   light: { title: "লাইট থিম", note: "দিনের আলোয় — ১৫টি" },
   special: { title: "বিশেষ থিম", note: "আলাদা মেজাজের ১০টি" },
@@ -116,12 +116,16 @@ function inputs(spec: Spec) {
   if (spec.active) lines.push(`--active-bg:${spec.active}`);
   if (spec.activeFg) lines.push(`--active-fg:${spec.activeFg}`);
   if (spec.mono) {
-    // Everything greyscale except danger (a forbidden-time warning must stay recognisable).
-    const greys = ["#ffffff", "#e6e6e6", "#d0d0d0", "#bdbdbd", "#a8a8a8", "#f0f0f0", "#cfcfcf", "#e0e0e0", "#b5b5b5"];
+    // Everything greyscale except danger (a forbidden-time warning must stay recognisable); hero + page are FLAT.
+    const greys = dark ? ["#ffffff", "#e6e6e6", "#d0d0d0", "#bdbdbd", "#a8a8a8", "#f0f0f0", "#cfcfcf", "#e0e0e0", "#b5b5b5"] : ["#0a0a0a", "#222222", "#333333", "#444444", "#555555", "#1a1a1a", "#3a3a3a", "#2a2a2a", "#4d4d4d"];
     ["salah", "jumuah", "quran", "dhikr", "sunnah", "character", "service", "discipline", "reading"].forEach((key, index) => lines.push(`--cat-${key}:${greys[index]}`));
-    lines.push("--success:#e6e6e6", "--success-soft:#1c1c1c", "--info:#cfcfcf", "--info-soft:#1a1a1a", "--warning:#d9d9d9", "--warning-soft:#1d1d1d", "--female:#e0e0e0", "--female-soft:#1c1c1c");
+    const soft = dark ? "#1a1a1a" : "#f0f0f0";
+    const ink = dark ? "#e0e0e0" : "#222222";
+    lines.push(`--success:${ink}`, `--success-soft:${soft}`, `--info:${ink}`, `--info-soft:${soft}`, `--warning:${ink}`, `--warning-soft:${soft}`, `--female:${ink}`, `--female-soft:${soft}`);
+    const hero = dark ? "#101010" : "#0a0a0a";
+    lines.push(`--hero-1:${hero}`, `--hero-2:${hero}`, `--hero-3:${hero}`, "--page-gradient:none");
   }
-  return `html[data-theme="${spec.id}"]{${lines.join(";")}}`;
+  return `html[data-theme="${spec.id}"][data-theme]{${lines.join(";")}}`;
 }
 
 function derived(mode: ThemeMode) {
@@ -154,15 +158,19 @@ function derived(mode: ThemeMode) {
     `--on-hero:#f6f8f6`,
     `--on-hero-muted:color-mix(in srgb, #fff 72%, var(--hero-2))`,
     `--reader-paper:color-mix(in srgb, var(--card) 70%, var(--background))`,
-    `--page-gradient:linear-gradient(165deg, color-mix(in srgb, var(--primary) ${dark ? 9 : 7}%, var(--background)) 0%, var(--background) 46%, color-mix(in srgb, var(--gold) ${dark ? 7 : 9}%, var(--background)) 100%)`,
+    `--page-gradient:radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--primary) ${dark ? 22 : 13}%, transparent) 0%, transparent 70%), radial-gradient(60% 50% at 100% 12%, color-mix(in srgb, var(--gold) ${dark ? 14 : 14}%, transparent) 0%, transparent 70%), radial-gradient(90% 60% at 50% 105%, color-mix(in srgb, var(--primary) ${dark ? 18 : 10}%, transparent) 0%, transparent 72%), linear-gradient(180deg, color-mix(in srgb, var(--primary) ${dark ? 6 : 4}%, var(--background)) 0%, var(--background) 100%)`,
     `color-scheme:${mode}`,
   ];
   const scope = 'html[data-theme]:not([data-theme^="noor-"])';
   return `${dark ? "html.dark" : "html:not(.dark)"}${scope.slice(4)}{${lines.join(";")}}`;
 }
 
-/** All theme CSS (≈6 KB for 39 themes). */
-export const THEMES_CSS = [...SPECS.filter((spec) => !spec.id.startsWith("noor-")).map(inputs), derived("dark"), derived("light")].join("\n");
+/** CSS for ONE theme (what every page ships): shared derivations + that theme's colours. Empty for the noor defaults. */
+export function themeCssFor(id: string) {
+  const spec = SPECS.find((item) => item.id === id);
+  if (!spec || spec.id.startsWith("noor-")) return "";
+  return [derived(spec.mode), inputs(spec)].join("\n");
+}
 
-/** Runs before first paint: applies the saved theme (or the device's light/dark) with no flash. */
-export const THEME_INIT_SCRIPT = `(function(){try{var M=${JSON.stringify(Object.fromEntries(SPECS.map((spec) => [spec.id, spec.mode])))};var id=null;try{id=localStorage.getItem("${THEME_STORAGE_KEY}")}catch(e){}if(id==="auto"){id=matchMedia("(prefers-color-scheme: light)").matches?"${DEFAULT_LIGHT}":"${DEFAULT_DARK}"}else if(!id||!M[id]){id="${DEFAULT_DARK}"}var d=document.documentElement;d.setAttribute("data-theme",id);d.classList.toggle("dark",M[id]==="dark");d.style.colorScheme=M[id]}catch(e){}})();`;
+/** CSS for every theme (≈10 KB) — only the Ustadhji appearance editor loads this, for live previews. */
+export const THEMES_CSS = [derived("dark"), derived("light"), ...SPECS.filter((spec) => !spec.id.startsWith("noor-")).map(inputs)].join("\n");

@@ -396,6 +396,16 @@ model PushSubscription {
   @@index([userId])
 }
 
+/// Site-wide look chosen by Ustadhji (one row, key "site"): colour theme + hero background animation.
+model SiteSettings {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String   @unique
+  theme       String   @default("noor-dark")
+  heroScene   String   @default("night-desert")
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
 /// In-app notifications (new message, new notice, prayer-streak milestone). One row per (user, dedupeKey).
 model Notification {
   id        String    @id @default(auto()) @map("_id") @db.ObjectId

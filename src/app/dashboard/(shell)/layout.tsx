@@ -28,7 +28,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   const roleLabel = roleLabels[role];
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-on-primary"

@@ -9,7 +9,8 @@ import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { THEME_INIT_SCRIPT, THEMES_CSS } from "@/lib/themes";
+import { getSiteSettings } from "@/lib/site-settings";
+import { themeCssFor, themeMode } from "@/lib/themes";
 
 // Self-hosted at build time (no render-blocking request to Google). Rarely used faces are not preloaded.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -63,16 +64,17 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { theme } = await getSiteSettings();
+  const dark = themeMode(theme) === "dark";
   return (
     // suppressHydrationWarning on html/head/body: browser extensions (LocatorJS,
     // Grammarly, dark-reader …) add attributes to these tags before React loads.
     // It only ignores attribute differences on these three tags, not their children.
-    <html lang="bn" className={FONT_VARIABLES} suppressHydrationWarning>
+    <html lang="bn" data-theme={theme} className={`${FONT_VARIABLES}${dark ? " dark" : ""}`} style={{ colorScheme: dark ? "dark" : "light" }} suppressHydrationWarning>
       <head suppressHydrationWarning>
-        {/* Theme: CSS for every theme + a tiny script that applies the saved one before first paint (no flash). */}
-        <style id="theme-css" dangerouslySetInnerHTML={{ __html: THEMES_CSS }} />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* The site theme Ustadhji chose: only that theme's CSS is sent. */}
+        <style id="theme-css" dangerouslySetInnerHTML={{ __html: themeCssFor(theme) }} />
         {/* Without JavaScript nothing may stay hidden waiting for an entrance animation. */}
         <noscript>
           <style>{".fx-pending [data-reveal]{opacity:1!important;transform:none!important}"}</style>

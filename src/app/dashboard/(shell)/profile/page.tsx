@@ -96,8 +96,8 @@ export default async function ProfilePage() {
         </div>
       </CardSection>
 
-      <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> থিম</span>} description="৪১টি থিম থেকে পছন্দের একটি বেছে নিন।">
-        <Link href="/dashboard/settings" className="inline-flex h-11 items-center gap-2 rounded-xl bg-active px-5 text-sm font-semibold text-on-active shadow-sm">থিম বদলান</Link>
+      <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> থিম</span>} description="সাইটের থিম ও হিরো অ্যানিমেশন এখন উস্তাদজি পুরো সাইটের জন্য একসঙ্গে ঠিক করেন।">
+        <Link href="/dashboard/settings" className="inline-flex h-11 items-center gap-2 rounded-xl bg-active px-5 text-sm font-semibold text-on-active shadow-sm">সেটিংস দেখুন</Link>
       </CardSection>
     </div>
   );

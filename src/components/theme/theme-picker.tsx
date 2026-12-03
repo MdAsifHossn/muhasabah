@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, Monitor } from "lucide-react";
+import { Check } from "lucide-react";
 
-import { useTheme } from "@/components/theme/theme-provider";
 import { GROUP_LABELS, THEMES, type ThemeGroup, type ThemeInfo } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -22,47 +21,28 @@ function Swatch({ theme }: { theme: ThemeInfo }) {
   );
 }
 
-/** The whole theme gallery (settings page). Choosing applies instantly, site-wide, and is remembered on this device. */
-export function ThemePicker() {
-  const { theme, themeId, setTheme } = useTheme();
-  const auto = theme === "auto";
+/** The theme gallery (Ustadhji only). Choosing previews it on this page; saving publishes it for everyone. */
+export function ThemePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   return (
     <div className="space-y-7">
-      <button
-        type="button"
-        role="radio"
-        aria-checked={auto}
-        onClick={() => setTheme("auto")}
-        className={cn("flex w-full items-center gap-3 rounded-xl border p-3 text-left transition", auto ? "border-primary bg-primary-soft" : "border-hairline bg-surface hover:border-border-strong")}
-      >
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-          <Monitor className="size-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold">ডিভাইস অনুযায়ী (অটো)</span>
-          <span className="block text-xs text-muted-foreground">ফোন/কম্পিউটার লাইট বা ডার্ক হলে সাইটও সেভাবে বদলায়</span>
-        </span>
-        {auto ? <Check className="size-5 text-primary" /> : null}
-      </button>
-
       {ORDER.map((group) => {
         const items = THEMES.filter((item) => item.group === group);
         return (
           <section key={group} aria-labelledby={`theme-group-${group}`}>
-            <div className="mb-3 flex items-baseline justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2">
               <h3 id={`theme-group-${group}`} className="text-sm font-bold">{GROUP_LABELS[group].title}</h3>
               <p className="text-xs text-muted-foreground">{GROUP_LABELS[group].note}</p>
             </div>
             <div role="radiogroup" aria-label={GROUP_LABELS[group].title} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
               {items.map((item) => {
-                const active = !auto && themeId === item.id;
+                const active = value === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => setTheme(item.id)}
+                    onClick={() => onChange(item.id)}
                     className={cn("group rounded-xl border p-2 text-left transition hover:-translate-y-0.5", active ? "border-primary ring-2 ring-primary/30" : "border-hairline hover:border-border-strong")}
                   >
                     <Swatch theme={item} />

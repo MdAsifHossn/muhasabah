@@ -4,27 +4,32 @@ import Link from "next/link";
 
 import { CardSection } from "@/components/design/card-section";
 import { PageHeader } from "@/components/design/page-header";
-import { ThemePicker } from "@/components/theme/theme-picker";
+import { AppearanceEditor } from "@/components/theme/appearance-editor";
 import { isStaffRole, requireUser } from "@/lib/permissions";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const metadata: Metadata = { title: "সেটিংস" };
 
-/** Personal settings for everyone (members and Ustadhji): theme for the whole site, and shortcuts to account options. */
+/** Settings for everyone; Ustadhji also controls the look of the whole site (theme + hero animation) here. */
 export default async function SettingsPage() {
   const session = await requireUser();
+  const staff = isStaffRole(session.user.role);
+  const settings = await getSiteSettings();
   const links = [
     { href: "/dashboard/profile", icon: UserRound, title: "প্রোফাইল", note: "নাম, ইমেইল, পাসওয়ার্ড ও আমলনামা প্রাইভেসি" },
     { href: "/dashboard/prayer", icon: BellRing, title: "রিমাইন্ডার ও পুশ", note: "নামাজের সময় ও নিষিদ্ধ সময়ের নোটিফিকেশন" },
-    ...(isStaffRole(session.user.role) ? [{ href: "/dashboard/admin/settings", icon: ShieldCheck, title: "সিস্টেম সেটিংস", note: "সিস্টেমের নীতি ও রক্ষণাবেক্ষণ (উস্তাদজি)" }] : []),
+    ...(staff ? [{ href: "/dashboard/admin/settings", icon: ShieldCheck, title: "সিস্টেম সেটিংস", note: "সিস্টেমের নীতি ও রক্ষণাবেক্ষণ (উস্তাদজি)" }] : []),
   ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description="সাইটের থিম বেছে নিন — পুরো সাইটে তাৎক্ষণিক প্রযোজ্য হবে এবং এই ডিভাইসে মনে রাখা হবে।" />
+      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description={staff ? "পুরো সাইটের থিম ও হিরো অ্যানিমেশন এখান থেকে ঠিক করুন — সবাই একই চেহারা দেখবে।" : "সাইটের থিম ও চেহারা উস্তাদজি ঠিক করে দেন।"} />
 
-      <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> থিম</span>} description="মোট ৪১টি থিম: ১টি ব্ল্যাক অ্যান্ড হোয়াইট, ১৫টি ডার্ক, ১৫টি লাইট ও ১০টি বিশেষ।">
-        <ThemePicker />
-      </CardSection>
+      {staff ? (
+        <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> সাইটের চেহারা</span>} description="৪২টি থিম ও ৮টি হিরো ব্যাকগ্রাউন্ড। প্রকাশ করলে সব ব্যবহারকারী ও অতিথি একই চেহারা দেখবে।">
+          <AppearanceEditor savedTheme={settings.theme} savedScene={settings.heroScene} />
+        </CardSection>
+      ) : null}
 
       <section aria-label="অন্যান্য সেটিংস" className="grid gap-3 sm:grid-cols-2">
         {links.map((item) => (

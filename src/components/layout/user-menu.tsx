@@ -1,9 +1,8 @@
 "use client";
 
-import { BookMarked, BookOpenCheck, CalendarDays, ChevronDown, ClipboardCheck, Eye, EyeOff, Globe, KeyRound, LayoutDashboard, Library, LogOut, MessagesSquare, Moon, Palette, ScrollText, Sparkles, Sun, UserRound, UsersRound } from "lucide-react";
+import { BookMarked, BookOpenCheck, CalendarDays, ChevronDown, ClipboardCheck, Eye, EyeOff, Globe, KeyRound, LayoutDashboard, Library, LogOut, MessagesSquare, Palette, ScrollText, Sparkles, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTheme } from "@/components/theme/theme-provider";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -38,11 +37,9 @@ export function UserMenu({
   hideAmalnama?: boolean;
 }) {
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
   const [signingOut, setSigningOut] = useState(false);
   const [hidden, setHidden] = useState(hideAmalnama);
   const [togglingPrivacy, startTransition] = useTransition();
-  const isDark = resolvedTheme === "dark";
 
   function togglePrivacy() {
     const next = !hidden;
@@ -185,9 +182,6 @@ export function UserMenu({
           <Link href={isStaff ? "/dashboard/ustad/messages" : "/dashboard/messages"}>
             {isStaff ? <UsersRound /> : <MessagesSquare />} {isStaff ? "সদস্যদের বার্তা" : "উস্তাদজিকে বার্তা"}
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem className="h-10 rounded-lg" onSelect={(event) => { event.preventDefault(); setTheme(isDark ? "light" : "dark"); }}>
-          {isDark ? <Sun /> : <Moon />} {isDark ? "লাইট মোড" : "ডার্ক মোড"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" className="h-10 rounded-lg" disabled={signingOut} onSelect={signOut}>

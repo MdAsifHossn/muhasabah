@@ -102,7 +102,7 @@ export function TodayPrayerCard({ timings: initialTimings, hijriDate, banglaDate
   return (
     <section
       id="today"
-      className={cn("surface glow-border relative w-full overflow-hidden rounded-card bg-linear-to-br from-primary-soft via-card to-gold-soft p-4 sm:p-6", className)}
+      className={cn("surface relative w-full overflow-hidden rounded-card bg-linear-to-br from-primary-soft via-card to-gold-soft p-4 sm:p-6", className)}
       aria-label="আজকের নামাজের সময়"
       aria-busy={loading}
     >

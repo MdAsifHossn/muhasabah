@@ -21,7 +21,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Brand } from "@/components/brand";
-import { HeroParticles } from "@/components/fx/hero-particles";
+import { HeroScene } from "@/components/fx/hero-scene";
 import { Reveal } from "@/components/fx/reveal";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GuidanceCarousel } from "@/components/guidance-carousel";
@@ -35,6 +35,7 @@ import {
 } from "@/lib/dates";
 import { getDailyGuidance } from "@/lib/islamic-content";
 import { getTodayFastingInfo } from "@/lib/prayer-times";
+import { getSiteSettings } from "@/lib/site-settings";
 
 const TILE_TONES: Record<string, { card: string; icon: string }> = {
   "text-cat-salah": { card: "from-cat-salah/14 hover:border-cat-salah/50", icon: "bg-cat-salah/15 text-cat-salah ring-cat-salah/25" },
@@ -101,9 +102,10 @@ export default async function HomePage({
     );
 
   const session = await auth.api.getSession({ headers: await headers() });
-  const [timings, guidance] = await Promise.all([
+  const [timings, guidance, site] = await Promise.all([
     getTodayFastingInfo(),
     getDailyGuidance(),
+    getSiteSettings(),
   ]);
   const today = new Date();
   const appHref = session ? "/dashboard" : "/login";
@@ -116,9 +118,7 @@ export default async function HomePage({
       {/* ── Hero ── */}
       {/* The teal banner background spans the whole hero; compact text so the prayer card is visible on phones. */}
       <section className="hero-surface">
-        <HeroParticles />
-        {/* Bottom fade: the teal pattern melts into the page background instead of ending in a hard edge. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background sm:h-40" aria-hidden />
+        <HeroScene id={site.heroScene} />
         <Reveal onScroll={false} stagger={0.12} className="relative mx-auto grid max-w-6xl grid-cols-1 gap-5 px-3 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-14 [&>*]:min-w-0">
           <div className="text-center lg:text-left">
             <p data-reveal dir="rtl" className="quran-text mb-3 text-xl text-marble-200 sm:mb-4 sm:text-2xl lg:mb-6 lg:text-left lg:text-3xl">
