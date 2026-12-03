@@ -14,9 +14,9 @@ export function BrandMark({ className }: { className?: string }) {
       <svg viewBox="0 0 512 512" className="size-full" aria-hidden>
         <defs>
           <radialGradient id={`${id}bg`} cx="50%" cy="38%" r="75%">
-            <stop offset="0" stopColor="#1a7f82" />
-            <stop offset="0.55" stopColor="#0f5257" />
-            <stop offset="1" stopColor="#082e32" />
+            <stop offset="0" style={{ stopColor: "var(--logo-1)" }} />
+            <stop offset="0.55" style={{ stopColor: "var(--logo-2)" }} />
+            <stop offset="1" style={{ stopColor: "var(--logo-3)" }} />
           </radialGradient>
           <linearGradient id={`${id}gd`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#ffffff" />
@@ -32,7 +32,7 @@ export function BrandMark({ className }: { className?: string }) {
         <path d="M256 146c20 24 29 41 29 56a29 29 0 0 1-58 0c0-15 9-32 29-56z" fill={`url(#${id}gd)`} />
         <path d="M256 250c-26-18-58-22-90-16v104c32-6 64-2 90 16z" fill="#fff" />
         <path d="M256 250c26-18 58-22 90-16v104c-32-6-64-2-90 16z" fill="#fff" />
-        <path d="M256 252v100" stroke="#0f5257" strokeWidth="8" strokeLinecap="round" />
+        <path d="M256 252v100" style={{ stroke: "var(--logo-2)" }} strokeWidth="8" strokeLinecap="round" />
       </svg>
     </span>
   );

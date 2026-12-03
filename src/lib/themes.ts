@@ -31,7 +31,7 @@ type Spec = {
 
 const SPECS: Spec[] = [
   /* ── black & white: flat colours, no gradients anywhere ── */
-  { id: "mono-dark", name: "ব্ল্যাক — সম্পূর্ণ কালো", mode: "dark", group: "mono", bg: "#000000", card: "#0c0c0c", primary: "#ffffff", accent: "#bdbdbd", fg: "#f5f5f5", onPrimary: "#000000", active: "#ffffff", activeFg: "#000000", mono: true },
+  { id: "mono-dark", name: "ব্ল্যাক — সম্পূর্ণ কালো", mode: "dark", group: "mono", bg: "#000000", card: "#050505", primary: "#ffffff", accent: "#bdbdbd", fg: "#f5f5f5", onPrimary: "#000000", active: "#ffffff", activeFg: "#000000", mono: true },
   { id: "mono-light", name: "হোয়াইট — সম্পূর্ণ সাদা", mode: "light", group: "mono", bg: "#ffffff", card: "#ffffff", primary: "#0a0a0a", accent: "#4a4a4a", fg: "#0a0a0a", onPrimary: "#ffffff", mono: true },
 
   /* ── dark (15; the first is the default look) ── */
@@ -103,6 +103,15 @@ export const GROUP_LABELS: Record<ThemeGroup, { title: string; note: string }> =
  *     (soft tints, borders, muted text, hero gradient, page wash …) from those inputs with color-mix.
  * The two "noor" defaults use the base tokens in globals.css untouched.
  */
+/** Readable text colour for a solid fill (WCAG-style relative luminance of a #rrggbb colour). */
+function inkOn(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? "#1b1405" : "#ffffff";
+}
+
 function inputs(spec: Spec) {
   const dark = spec.mode === "dark";
   const lines = [
@@ -112,6 +121,7 @@ function inputs(spec: Spec) {
     `--primary:${spec.primary}`,
     `--primary-foreground:${spec.onPrimary ?? (dark ? "#04121a" : "#ffffff")}`,
     `--gold:${spec.accent}`,
+    `--cta-fg:${inkOn(spec.accent)}`,
   ];
   if (spec.active) lines.push(`--active-bg:${spec.active}`);
   if (spec.activeFg) lines.push(`--active-fg:${spec.activeFg}`);
@@ -123,6 +133,7 @@ function inputs(spec: Spec) {
     const ink = dark ? "#e0e0e0" : "#222222";
     lines.push(`--success:${ink}`, `--success-soft:${soft}`, `--info:${ink}`, `--info-soft:${soft}`, `--warning:${ink}`, `--warning-soft:${soft}`, `--female:${ink}`, `--female-soft:${soft}`);
     const hero = dark ? "#101010" : "#0a0a0a";
+    lines.push(dark ? "--logo-1:#7a7a7a;--logo-2:#4a4a4a;--logo-3:#262626" : "--logo-1:#3a3a3a;--logo-2:#161616;--logo-3:#000000");
     lines.push(`--hero-1:${hero}`, `--hero-2:${hero}`, `--hero-3:${hero}`, "--page-gradient:none");
   }
   return `html[data-theme="${spec.id}"][data-theme]{${lines.join(";")}}`;
@@ -146,6 +157,12 @@ function derived(mode: ThemeMode) {
     `--subtle-foreground:color-mix(in srgb, var(--foreground) 44%, var(--background))`,
     `--accent:color-mix(in srgb, var(--primary) ${dark ? 14 : 10}%, var(--background))`,
     `--accent-foreground:var(--primary-soft-foreground)`,
+    `--cta-from:color-mix(in srgb, var(--gold) 70%, #fff)`,
+    `--cta-to:var(--gold)`,
+    `--cta-glow:color-mix(in srgb, var(--gold) 70%, transparent)`,
+    `--logo-1:${dark ? "color-mix(in srgb, var(--primary) 68%, #000)" : "color-mix(in srgb, var(--primary) 82%, #fff)"}`,
+    `--logo-2:${dark ? "color-mix(in srgb, var(--primary) 50%, #000)" : "var(--primary)"}`,
+    `--logo-3:${dark ? "color-mix(in srgb, var(--primary) 28%, #000)" : "color-mix(in srgb, var(--primary) 55%, #000)"}`,
     `--gold-soft:color-mix(in srgb, var(--gold) ${dark ? 15 : 16}%, var(--card))`,
     `--gold-foreground:color-mix(in srgb, var(--gold) 72%, ${dark ? "#fff" : "#000"})`,
     `--border:color-mix(in srgb, var(--foreground) ${dark ? 14 : 11}%, var(--background))`,
