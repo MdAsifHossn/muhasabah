@@ -23,11 +23,11 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description={staff ? "পুরো সাইটের থিম ও হিরো অ্যানিমেশন এখান থেকে ঠিক করুন — সবাই একই চেহারা দেখবে।" : "সাইটের থিম ও চেহারা উস্তাদজি ঠিক করে দেন।"} />
+      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description={staff ? "পুরো সাইটের থিম ও ব্যাকগ্রাউন্ড এখান থেকে ঠিক করুন — সবাই একই চেহারা দেখবে।" : "সাইটের থিম ও চেহারা উস্তাদজি ঠিক করে দেন।"} />
 
       {staff ? (
-        <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> সাইটের চেহারা</span>} description="৪২টি থিম ও ৮টি হিরো ব্যাকগ্রাউন্ড। প্রকাশ করলে সব ব্যবহারকারী ও অতিথি একই চেহারা দেখবে।">
-          <AppearanceEditor savedTheme={settings.theme} savedScene={settings.heroScene} />
+        <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> সাইটের চেহারা</span>} description="৪২টি থিম ও ৫টি ব্যাকগ্রাউন্ড। প্রকাশ করলে সব ব্যবহারকারী ও অতিথি একই চেহারা দেখবে।">
+          <AppearanceEditor savedTheme={settings.theme} savedBackground={settings.background} />
         </CardSection>
       ) : null}
 

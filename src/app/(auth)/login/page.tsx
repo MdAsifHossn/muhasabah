@@ -6,11 +6,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthCard } from "@/components/auth/auth-card";
-import { HeroScene } from "@/components/fx/hero-scene";
 import { BrandMark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { auth } from "@/lib/auth";
-import { getSiteSettings } from "@/lib/site-settings";
 
 export const metadata: Metadata = { title: "প্রবেশ" };
 
@@ -25,11 +23,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const session = await auth.api.getSession({ headers: await headers() });
   if (session?.user?.isActive) redirect("/dashboard");
   const { mode } = await searchParams;
-  const site = await getSiteSettings();
 
   return (
     <main className="hero-surface flex min-h-dvh flex-col">
-      <HeroScene id={site.heroScene} />
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 lg:pt-8">
         <Link href="/" className="flex items-center gap-3">
           <BrandMark className="ring-white/20" />

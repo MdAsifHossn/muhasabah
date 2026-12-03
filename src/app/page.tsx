@@ -21,7 +21,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Brand } from "@/components/brand";
-import { HeroScene } from "@/components/fx/hero-scene";
 import { Reveal } from "@/components/fx/reveal";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GuidanceCarousel } from "@/components/guidance-carousel";
@@ -118,7 +117,6 @@ export default async function HomePage({
       {/* ── Hero ── */}
       {/* The teal banner background spans the whole hero; compact text so the prayer card is visible on phones. */}
       <section className="hero-flow">
-        <HeroScene id={site.heroScene} />
         <Reveal onScroll={false} stagger={0.12} className="relative mx-auto grid max-w-6xl grid-cols-1 gap-5 px-3 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-14 [&>*]:min-w-0">
           <div className="text-center lg:text-left">
             <p data-reveal dir="rtl" className="quran-text mb-3 text-xl text-primary sm:mb-4 sm:text-2xl lg:mb-6 lg:text-left lg:text-3xl">

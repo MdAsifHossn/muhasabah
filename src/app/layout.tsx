@@ -9,6 +9,7 @@ import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PageFx } from "@/components/fx/page-fx";
 import { getSiteSettings } from "@/lib/site-settings";
 import { themeCssFor, themeMode } from "@/lib/themes";
 
@@ -65,13 +66,13 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { theme } = await getSiteSettings();
+  const { theme, background } = await getSiteSettings();
   const dark = themeMode(theme) === "dark";
   return (
     // suppressHydrationWarning on html/head/body: browser extensions (LocatorJS,
     // Grammarly, dark-reader …) add attributes to these tags before React loads.
     // It only ignores attribute differences on these three tags, not their children.
-    <html lang="bn" data-theme={theme} className={`${FONT_VARIABLES}${dark ? " dark" : ""}`} style={{ colorScheme: dark ? "dark" : "light" }} suppressHydrationWarning>
+    <html lang="bn" data-theme={theme} data-bg={background} className={`${FONT_VARIABLES}${dark ? " dark" : ""}`} style={{ colorScheme: dark ? "dark" : "light" }} suppressHydrationWarning>
       <head suppressHydrationWarning>
         {/* The site theme Ustadhji chose: only that theme's CSS is sent. */}
         <style id="theme-css" dangerouslySetInnerHTML={{ __html: themeCssFor(theme) }} />
@@ -84,6 +85,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body className="antialiased" suppressHydrationWarning>
         <ThemeProvider>
+          <PageFx id={background} />
           <TooltipProvider delayDuration={300}>
             <PwaProvider>{children}</PwaProvider>
             <PwaInstall />

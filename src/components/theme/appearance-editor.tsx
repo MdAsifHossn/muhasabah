@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { HeroScene } from "@/components/fx/hero-scene";
+import { previewBackground } from "@/components/fx/page-fx";
 import { previewTheme } from "@/components/theme/theme-provider";
 import { ThemePicker } from "@/components/theme/theme-picker";
 import { actionErrorMessage } from "@/lib/action-error";
 import { saveSiteAppearance } from "@/lib/actions/site-settings";
-import { HERO_SCENES, type HeroSceneId } from "@/lib/hero-scenes";
+import { BACKGROUNDS, type BackgroundId } from "@/lib/hero-scenes";
 import { THEMES, THEMES_CSS } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +18,12 @@ import { cn } from "@/lib/utils";
  * Ustadhji's editor for the site's look: pick a theme (previewed live on this very page) and a hero animation
  * (previewed in the box), then "প্রকাশ করুন" — everybody sees it from then on.
  */
-export function AppearanceEditor({ savedTheme, savedScene }: { savedTheme: string; savedScene: HeroSceneId }) {
+export function AppearanceEditor({ savedTheme, savedBackground }: { savedTheme: string; savedBackground: BackgroundId }) {
   const router = useRouter();
   const [theme, setTheme] = useState(savedTheme);
-  const [scene, setScene] = useState<HeroSceneId>(savedScene);
+  const [scene, setScene] = useState<BackgroundId>(savedBackground);
   const [pending, setPending] = useState(false);
-  const dirty = theme !== savedTheme || scene !== savedScene;
+  const dirty = theme !== savedTheme || scene !== savedBackground;
   const themeName = THEMES.find((item) => item.id === theme)?.name ?? theme;
 
   function chooseTheme(id: string) {
@@ -31,10 +31,15 @@ export function AppearanceEditor({ savedTheme, savedScene }: { savedTheme: strin
     previewTheme(id);
   }
 
+  function chooseScene(id: BackgroundId) {
+    setScene(id);
+    previewBackground(id);
+  }
+
   function revert() {
     setTheme(savedTheme);
     previewTheme(savedTheme);
-    setScene(savedScene);
+    chooseScene(savedBackground);
   }
 
   async function publish() {
@@ -61,7 +66,7 @@ export function AppearanceEditor({ savedTheme, savedScene }: { savedTheme: strin
           <span className="text-muted-foreground">নির্বাচিত: </span>
           <b>{themeName}</b>
           <span className="text-muted-foreground"> • </span>
-          <b>{HERO_SCENES.find((item) => item.id === scene)?.name}</b>
+          <b>{BACKGROUNDS.find((item) => item.id === scene)?.name}</b>
           {dirty ? <span className="ml-2 rounded-md bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning">প্রকাশ হয়নি</span> : null}
         </p>
         <div className="flex gap-2">
@@ -74,23 +79,16 @@ export function AppearanceEditor({ savedTheme, savedScene }: { savedTheme: strin
         </div>
       </div>
 
-      <section aria-labelledby="hero-scene-title" className="space-y-3">
+      <section aria-labelledby="bg-title" className="space-y-3">
         <div>
-          <h3 id="hero-scene-title" className="text-sm font-bold">হিরো ব্যাকগ্রাউন্ড অ্যানিমেশন</h3>
-          <p className="text-xs text-muted-foreground">হোম পেজের ওপরের অংশ ও লগইন পেজে দেখাবে। নিচের বাক্সে সরাসরি দেখুন।</p>
+          <h3 id="bg-title" className="text-sm font-bold">পেজের ব্যাকগ্রাউন্ড</h3>
+          <p className="text-xs text-muted-foreground">সব পেজের পেছনে থিমের রঙে দেখাবে। বেছে নিলেই এখনই দেখা যাবে।</p>
         </div>
-        <div className="hero-surface relative h-52 rounded-xl border border-hairline sm:h-64">
-          <HeroScene key={scene} id={scene} />
-          <div className="relative flex h-full flex-col justify-end p-5">
-            <p className="text-xl font-bold sm:text-2xl">হিসাব দিনের আগে <span className="text-gradient-gold">নিজের হিসাব নিন</span></p>
-            <p className="text-sm text-on-hero-muted">{HERO_SCENES.find((item) => item.id === scene)?.note}</p>
-          </div>
-        </div>
-        <div role="radiogroup" aria-label="হিরো অ্যানিমেশন" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          {HERO_SCENES.map((item) => {
+        <div role="radiogroup" aria-label="ব্যাকগ্রাউন্ড" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {BACKGROUNDS.map((item) => {
             const active = scene === item.id;
             return (
-              <button key={item.id} type="button" role="radio" aria-checked={active} onClick={() => setScene(item.id)} className={cn("rounded-xl border p-3 text-left transition hover:-translate-y-0.5", active ? "border-primary bg-primary-soft ring-2 ring-primary/30" : "border-hairline bg-surface hover:border-border-strong")}>
+              <button key={item.id} type="button" role="radio" aria-checked={active} onClick={() => chooseScene(item.id)} className={cn("rounded-xl border p-3 text-left transition hover:-translate-y-0.5", active ? "border-primary bg-primary-soft ring-2 ring-primary/30" : "border-hairline bg-surface hover:border-border-strong")}>
                 <span className="block text-sm font-bold">{item.name}</span>
                 <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">{item.note}</span>
               </button>
