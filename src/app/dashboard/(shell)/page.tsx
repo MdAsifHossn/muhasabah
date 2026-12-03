@@ -3,6 +3,7 @@ import { ArrowRight, BarChart3, BookMarked, BookOpenCheck, CalendarCheck2, Check
 import Link from "next/link";
 
 import { NoticeCard } from "@/components/amalnama/notice-card";
+import { Reveal } from "@/components/fx/reveal";
 import { PrayerStreakCard } from "@/components/amalnama/prayer-streak-card";
 import { toBn } from "@/components/amalnama/report-data";
 import { StatTile } from "@/components/design/stat-tile";
@@ -28,10 +29,10 @@ function greeting() {
 }
 
 const quickLinks = [
-  { label: "কুরআন পড়ুন", note: "যেখানে থেমেছিলেন", href: "/quran", icon: BookOpenCheck },
-  { label: "হাদীস", note: "১০টি গ্রন্থ", href: "/dashboard/hadith", icon: BookMarked },
-  { label: "আমার গ্রিড", note: "দিনভিত্তিক হিসাব", href: "/dashboard/amalnama/grid", icon: LayoutGrid },
-  { label: "অগ্রগতি", note: "বিশ্লেষণ", href: "/dashboard/progress", icon: BarChart3 },
+  { label: "কুরআন পড়ুন", note: "যেখানে থেমেছিলেন", href: "/quran", icon: BookOpenCheck, card: "from-cat-quran/16 hover:border-cat-quran/50", tint: "bg-cat-quran/15 text-cat-quran ring-cat-quran/25" },
+  { label: "হাদীস", note: "১০টি গ্রন্থ", href: "/dashboard/hadith", icon: BookMarked, card: "from-cat-dhikr/16 hover:border-cat-dhikr/50", tint: "bg-cat-dhikr/15 text-cat-dhikr ring-cat-dhikr/25" },
+  { label: "আমার গ্রিড", note: "দিনভিত্তিক হিসাব", href: "/dashboard/amalnama/grid", icon: LayoutGrid, card: "from-cat-discipline/16 hover:border-cat-discipline/50", tint: "bg-cat-discipline/15 text-cat-discipline ring-cat-discipline/25" },
+  { label: "অগ্রগতি", note: "বিশ্লেষণ", href: "/dashboard/progress", icon: BarChart3, card: "from-cat-service/16 hover:border-cat-service/50", tint: "bg-cat-service/15 text-cat-service ring-cat-service/25" },
 ];
 
 export default async function DashboardPage() {
@@ -99,12 +100,12 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="টানা জমা" value={`${toBn(report.streak)} দিন`} icon={Flame} tone="gold" />
-        <StatTile label="গড় সম্পন্নতা" value={`${toBn(report.percent)}%`} note={`শেষ ${toBn(report.totalDays)} দিন`} icon={Gauge} progress={report.percent} />
-        <StatTile label="জমা দেওয়া দিন" value={`${toBn(report.submittedDays)}/${toBn(report.totalDays)}`} note="শেষ ৩০ দিনে" icon={ClipboardCheck} tone="info" />
-        <StatTile label="সম্পন্ন আমল" value={toBn(report.done)} note={`মিস ${toBn(report.missed)}টি`} icon={CalendarCheck2} />
-      </div>
+      <Reveal onScroll={false} stagger={0.07} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div data-reveal className="h-full"><StatTile label="টানা জমা" value={`${toBn(report.streak)} দিন`} icon={Flame} tone="gold" className="h-full" /></div>
+        <div data-reveal className="h-full"><StatTile label="গড় সম্পন্নতা" value={`${toBn(report.percent)}%`} note={`শেষ ${toBn(report.totalDays)} দিন`} icon={Gauge} progress={report.percent} tone="primary" className="h-full" /></div>
+        <div data-reveal className="h-full"><StatTile label="জমা দেওয়া দিন" value={`${toBn(report.submittedDays)}/${toBn(report.totalDays)}`} note="শেষ ৩০ দিনে" icon={ClipboardCheck} tone="info" className="h-full" /></div>
+        <div data-reveal className="h-full"><StatTile label="সম্পন্ন আমল" value={toBn(report.done)} note={`মিস ${toBn(report.missed)}টি`} icon={CalendarCheck2} tone="success" className="h-full" /></div>
+      </Reveal>
 
       {staff ? (
         <Link href="/dashboard/ustad" className="flex items-center gap-4 rounded-card border border-gold/40 bg-gold-soft p-4 transition hover:shadow-md">
@@ -119,25 +120,27 @@ export default async function DashboardPage() {
         </Link>
       ) : null}
 
-      <nav aria-label="দ্রুত লিংক" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {quickLinks.map((item) => (
-          <Link key={item.href} href={item.href} className="surface flex items-center gap-3 rounded-card p-3.5 transition hover:border-hairline-strong hover:shadow-md active:scale-[0.98]">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
-              <item.icon className="size-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-bold text-foreground">{item.label}</span>
-              <span className="block truncate text-[11px] text-muted-foreground">{item.note}</span>
-            </span>
-          </Link>
-        ))}
+      <nav aria-label="দ্রুত লিংক">
+        <Reveal stagger={0.06} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {quickLinks.map((item) => (
+            <Link key={item.href} href={item.href} data-reveal className={`surface flex items-center gap-3 rounded-card bg-linear-to-br via-card to-card p-3.5 transition hover:shadow-md active:scale-[0.98] ${item.card}`}>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ring-1 ${item.tint}`}>
+                <item.icon className="size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold text-foreground">{item.label}</span>
+                <span className="block truncate text-[11px] text-muted-foreground">{item.note}</span>
+              </span>
+            </Link>
+          ))}
+        </Reveal>
       </nav>
 
       <div className="grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
-              <Megaphone className="size-4 text-primary" /> নোটিশ বোর্ড
+              <span className="grid size-7 place-items-center rounded-lg bg-warning/15 text-warning"><Megaphone className="size-4" /></span> নোটিশ বোর্ড
             </h2>
             <Link href="/dashboard/notices" className="text-sm font-semibold text-primary">
               সব দেখুন
@@ -152,9 +155,9 @@ export default async function DashboardPage() {
 
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
-            <MessageCircleHeart className="size-4 text-primary" /> সর্বশেষ উস্তাদের রিভিউ
+            <span className="grid size-7 place-items-center rounded-lg bg-cat-character/15 text-cat-character"><MessageCircleHeart className="size-4" /></span> সর্বশেষ উস্তাদের রিভিউ
           </h2>
-          <Card>
+          <Card className="bg-linear-to-br from-cat-character/10 via-card to-card">
             <CardContent>
               {latestReview ? (
                 <>

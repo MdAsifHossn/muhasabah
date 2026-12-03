@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Revisiting a page within 30 s (dynamic) / 3 min (prefetched) reuses the client cache: moving around the app feels instant.
+  experimental: { staleTimes: { dynamic: 30, static: 180 } },
   async headers() {
     return [
       {

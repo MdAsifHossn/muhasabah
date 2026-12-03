@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthCard } from "@/components/auth/auth-card";
+import { HeroParticles } from "@/components/fx/hero-particles";
 import { BrandMark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { auth } from "@/lib/auth";
@@ -26,6 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="hero-surface flex min-h-dvh flex-col">
+      <HeroParticles />
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 lg:pt-8">
         <Link href="/" className="flex items-center gap-3">
           <BrandMark className="ring-white/20" />

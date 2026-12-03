@@ -165,14 +165,6 @@
   color-scheme: dark;
 }
 
-:root {
-  --font-inter: "Inter";
-  --font-bengali: "Noto Sans Bengali";
-  --font-bengali-serif: "Noto Serif Bengali";
-  --font-naskh: "Noto Naskh Arabic";
-  --font-scheherazade: "Scheherazade New";
-}
-
 :root,
 .dark {
   /* Raw-variable aliases still referenced by a few components / inline styles. */
@@ -282,7 +274,7 @@
 }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -368,17 +360,43 @@
     border-bottom: 1px solid var(--border);
   }
 
-  /* Signature banner: deep emerald gradient, gold glow, 8-point star lattice. */
+  /* Signature banner: a deep gradient in the theme's colour with two soft lights that drift slowly. */
   .hero-surface {
     position: relative;
     isolation: isolate;
+    overflow: hidden;
     color: var(--on-hero);
     background-color: var(--hero-2);
-    background-image:
-      radial-gradient(90% 120% at 100% 0%, rgb(244 241 234 / 0.16) 0%, transparent 55%),
-      radial-gradient(70% 90% at 0% 100%, rgb(95 196 192 / 0.22) 0%, transparent 60%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M36 8l8.5 19.5L64 36l-19.5 8.5L36 64l-8.5-19.5L8 36l19.5-8.5z'/%3E%3Cpath d='M16 16h40v40H16z' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='6'/%3E%3C/g%3E%3C/svg%3E"),
-      linear-gradient(140deg, var(--hero-1) 0%, var(--hero-2) 50%, var(--hero-3) 100%);
+    background-image: linear-gradient(140deg, var(--hero-1) 0%, var(--hero-2) 52%, var(--hero-3) 100%);
+  }
+  .hero-surface::before,
+  .hero-surface::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(38px);
+    will-change: transform;
+  }
+  .hero-surface::before {
+    width: 70%;
+    aspect-ratio: 1;
+    top: -38%;
+    right: -12%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 46%, transparent), transparent 72%);
+    animation: hero-drift-a 22s ease-in-out infinite alternate;
+  }
+  .hero-surface::after {
+    width: 62%;
+    aspect-ratio: 1;
+    bottom: -42%;
+    left: -10%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 52%, transparent), transparent 72%);
+    animation: hero-drift-b 26s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-surface::before, .hero-surface::after { animation: none; }
   }
 
   /* Pointed mihrab arch: rounded sides, an ogee-like crown on top. */
@@ -394,16 +412,15 @@
     }
   }
 
-  /* "সেরা আমল" streak highlight: warm amber → deep emerald with a star lattice. */
+  /* "সেরা আমল" streak highlight: warm light over the theme's deep colour. */
   .streak-surface {
     position: relative;
     isolation: isolate;
     color: #fff;
-    background-color: #0f5257;
+    background-color: var(--hero-2);
     background-image:
-      radial-gradient(80% 120% at 100% 0%, rgb(244 241 234 / 0.22) 0%, transparent 55%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M36 8l8.5 19.5L64 36l-19.5 8.5L36 64l-8.5-19.5L8 36l19.5-8.5z'/%3E%3Cpath d='M16 16h40v40H16z' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E"),
-      linear-gradient(135deg, #1a7f82 0%, #0f5257 50%, #0b3b40 100%);
+      radial-gradient(80% 120% at 100% 0%, color-mix(in srgb, var(--gold) 34%, transparent) 0%, transparent 58%),
+      linear-gradient(135deg, var(--hero-3) 0%, var(--hero-2) 50%, var(--hero-1) 100%);
   }
 
   .landing-canvas { background: transparent; }
@@ -533,7 +550,7 @@
 @layer base {
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  main { animation: page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  main { animation: page-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   a, button, [role="tab"], [role="switch"], [role="checkbox"], input, select, textarea, summary {
     transition-property: color, background-color, border-color, box-shadow, opacity, transform, filter;
     transition-duration: 220ms;
@@ -591,3 +608,19 @@
 }
 }
 @keyframes auth-spin { to { --auth-angle: 360deg; } }
+
+/* ── Hero light drift + GSAP reveal helpers ─────────────────────────── */
+@keyframes hero-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-8%, 10%, 0) scale(1.18); }
+}
+@keyframes hero-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(12%, -8%, 0) scale(0.92); }
+}
+
+/* Elements marked data-reveal start hidden only while JS has not taken over (fx-pending is removed by the FX components). */
+.fx-pending [data-reveal] { opacity: 0; transform: translateY(18px); }
+@media (prefers-reduced-motion: reduce) {
+  .fx-pending [data-reveal] { opacity: 1; transform: none; }
+}

@@ -7,7 +7,7 @@ import { CardSection } from "@/components/design/card-section";
 import { PageHeader } from "@/components/design/page-header";
 import { ChangeEmailForm } from "@/components/profile/change-email-form";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
-import { ThemePicker } from "@/components/theme/theme-picker";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,8 +96,8 @@ export default async function ProfilePage() {
         </div>
       </CardSection>
 
-      <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> থিম</span>} description="রাতে পড়ার জন্য ডার্ক মোড চোখের জন্য আরামদায়ক।">
-        <ThemePicker />
+      <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> থিম</span>} description="৪১টি থিম থেকে পছন্দের একটি বেছে নিন।">
+        <Link href="/dashboard/settings" className="inline-flex h-11 items-center gap-2 rounded-xl bg-active px-5 text-sm font-semibold text-on-active shadow-sm">থিম বদলান</Link>
       </CardSection>
     </div>
   );

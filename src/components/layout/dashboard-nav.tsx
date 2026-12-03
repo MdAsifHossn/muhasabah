@@ -11,6 +11,7 @@ import {
   Globe,
   Inbox,
   MessagesSquare,
+  Palette,
   CalendarRange,
   ClipboardCheck,
   Home,
@@ -73,6 +74,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "যোগাযোগ",
     items: [{ label: "গ্রুপ চ্যাট", href: "/dashboard/groups", icon: Users }],
+  },
+  {
+    title: "অ্যাকাউন্ট",
+    items: [{ label: "সেটিংস ও থিম", href: "/dashboard/settings", icon: Palette }],
   },
   {
     title: "উস্তাদজি",

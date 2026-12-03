@@ -18,12 +18,12 @@ import { prisma } from "@/lib/prisma";
 /** One session lookup per request, shared by the layout and the page. */
 const getSession = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) return session;
+  if (!session?.user) return null;
   // The signed session cookie is cached for minutes — re-read role / isActive so a
   // deactivation or demotion applies immediately.
-  const fresh = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true, isActive: true } });
+  const fresh = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true, isActive: true, hideAmalnama: true } });
   if (!fresh) return null;
-  return { ...session, user: { ...session.user, role: fresh.role, isActive: fresh.isActive } };
+  return { ...session, user: { ...session.user, role: fresh.role, isActive: fresh.isActive, hideAmalnama: fresh.hideAmalnama } };
 });
 
 export async function requireUser() {

@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/theme/theme-provider";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 /** Toasts follow the app theme and sit below the sticky mobile top bar. */

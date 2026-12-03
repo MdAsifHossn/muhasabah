@@ -1,9 +1,9 @@
 "use client";
 
-import { BookMarked, BookOpenCheck, CalendarDays, ChevronDown, ClipboardCheck, Eye, EyeOff, Globe, KeyRound, LayoutDashboard, Library, LogOut, MessagesSquare, Moon, ScrollText, Sparkles, Sun, UserRound, UsersRound } from "lucide-react";
+import { BookMarked, BookOpenCheck, CalendarDays, ChevronDown, ClipboardCheck, Eye, EyeOff, Globe, KeyRound, LayoutDashboard, Library, LogOut, MessagesSquare, Moon, Palette, ScrollText, Sparkles, Sun, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/theme/theme-provider";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -143,6 +143,11 @@ export function UserMenu({
         <DropdownMenuItem asChild className="h-10 rounded-lg">
           <Link href="/dashboard/profile">
             <UserRound /> প্রোফাইল ও সেটিংস
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="h-10 rounded-lg">
+          <Link href="/dashboard/settings">
+            <Palette /> সেটিংস ও থিম
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="h-10 rounded-lg">

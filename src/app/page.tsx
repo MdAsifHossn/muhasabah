@@ -21,6 +21,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Brand } from "@/components/brand";
+import { HeroParticles } from "@/components/fx/hero-particles";
+import { Reveal } from "@/components/fx/reveal";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GuidanceCarousel } from "@/components/guidance-carousel";
 import { TodayPrayerCard } from "@/components/today-prayer-card";
@@ -114,20 +116,21 @@ export default async function HomePage({
       {/* ── Hero ── */}
       {/* The teal banner background spans the whole hero; compact text so the prayer card is visible on phones. */}
       <section className="hero-surface">
+        <HeroParticles />
         {/* Bottom fade: the teal pattern melts into the page background instead of ending in a hard edge. */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background sm:h-40" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-5 px-3 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-14 [&>*]:min-w-0">
+        <Reveal onScroll={false} stagger={0.12} className="relative mx-auto grid max-w-6xl grid-cols-1 gap-5 px-3 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-14 [&>*]:min-w-0">
           <div className="text-center lg:text-left">
-            <p dir="rtl" className="quran-text mb-3 text-xl text-marble-200 sm:mb-4 sm:text-2xl lg:mb-6 lg:text-left lg:text-3xl">
+            <p data-reveal dir="rtl" className="quran-text mb-3 text-xl text-marble-200 sm:mb-4 sm:text-2xl lg:mb-6 lg:text-left lg:text-3xl">
               بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
             </p>
-            <h1 className="mt-1 text-[1.75rem] font-bold leading-[1.25] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.2]">
+            <h1 data-reveal className="mt-1 text-[1.75rem] font-bold leading-[1.25] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.2]">
               হিসাব দিনের আগে <span className="text-gradient-gold sm:block">নিজের হিসাব নিন</span>
             </h1>
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-on-hero-muted sm:text-lg sm:leading-7 lg:mx-0 lg:mt-5 lg:max-w-lg lg:text-xl lg:leading-8">
+            <p data-reveal className="mx-auto mt-3 max-w-md text-sm leading-6 text-on-hero-muted sm:text-lg sm:leading-7 lg:mx-0 lg:mt-5 lg:max-w-lg lg:text-xl lg:leading-8">
               প্রতিদিনের আমলনামা, তাকবীরে উলার ধারাবাহিকতা, আল-কুরআন ও হাদীস — উস্তাদজির তত্ত্বাবধানে।
             </p>
-            <div className="mx-auto mt-5 flex max-w-md gap-2 sm:gap-3 lg:mx-0 lg:mt-8">
+            <div data-reveal className="mx-auto mt-5 flex max-w-md gap-2 sm:gap-3 lg:mx-0 lg:mt-8">
               <Button asChild size="lg" variant="cta" className="min-w-0 flex-[1.4] gap-1.5 rounded-[10px] px-3 sm:flex-none sm:px-6">
                 <Link href={session ? "/dashboard/amalnama" : "/login"}>
                   {session ? "আজকের আমলনামা" : "প্রবেশ করুন"}
@@ -141,24 +144,27 @@ export default async function HomePage({
               </Button>
             </div>
           </div>
-          <TodayPrayerCard
-            timings={timings}
-            hijriDate={formatHijriDate(today)}
-            banglaDate={formatBanglaDate(today)}
-            englishDate={formatEnglishDate(today)}
-          />
-        </div>
+          <div data-reveal>
+            <TodayPrayerCard
+              timings={timings}
+              hijriDate={formatHijriDate(today)}
+              banglaDate={formatBanglaDate(today)}
+              englishDate={formatEnglishDate(today)}
+            />
+          </div>
+        </Reveal>
       </section>
 
       {/* ── Shortcuts: every feature one tap away ── */}
       <section id="features" aria-label="দ্রুত প্রবেশ" className="mx-auto max-w-6xl px-3 pt-6 sm:px-6 sm:pt-10">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+        <Reveal stagger={0.045} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
           {quickGroups.flatMap((group) => group.items).map((item) => {
             const tile = TILE_TONES[item.tone.split(" ").find((c) => c.startsWith("text-")) ?? ""] ?? TILE_TONES["text-cat-salah"];
             return (
               <Link
                 key={item.title}
                 href={item.href}
+                data-reveal
                 className={`group relative flex items-center gap-3 overflow-hidden rounded-xl border border-hairline bg-linear-to-br via-card to-card p-3 pr-2.5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-3.5 ${tile.card}`}
               >
                 <span className={`grid size-9 shrink-0 place-items-center rounded-lg ring-1 sm:size-10 ${tile.icon}`}>
@@ -172,7 +178,7 @@ export default async function HomePage({
               </Link>
             );
           })}
-        </div>
+        </Reveal>
       </section>
 
       {/* ── Daily guidance ── */}
@@ -180,15 +186,17 @@ export default async function HomePage({
         id="guidance"
         className="mx-auto max-w-6xl px-3 pt-8 sm:px-6 sm:pt-12"
       >
-        <GuidanceCarousel
-          quranPages={guidance.quranPages}
-          hadiths={guidance.hadiths}
-        />
+        <Reveal>
+          <div data-reveal>
+          <GuidanceCarousel quranPages={guidance.quranPages} hadiths={guidance.hadiths} />
+          </div>
+        </Reveal>
       </section>
 
       {/* ── CTA ── */}
       <section className="mx-auto max-w-6xl px-3 py-12 sm:px-6 sm:py-20">
-        <div className="hero-surface flex flex-col items-start gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+        <Reveal>
+          <div data-reveal className="hero-surface flex flex-col items-start gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">
               প্রতিদিন একটু একটু করে
@@ -208,7 +216,8 @@ export default async function HomePage({
               <ArrowRight className="size-5" />
             </Link>
           </Button>
-        </div>
+          </div>
+        </Reveal>
       </section>
 
       <footer className="border-t border-hairline">
