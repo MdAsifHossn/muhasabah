@@ -16,17 +16,15 @@ import {
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
-import { headers } from "next/headers";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 import { Brand } from "@/components/brand";
 import { Reveal } from "@/components/fx/reveal";
+import { AuthCta } from "@/components/layout/auth-cta";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GuidanceCarousel } from "@/components/guidance-carousel";
 import { TodayPrayerCard } from "@/components/today-prayer-card";
 import { Button } from "@/components/ui/button";
-import { auth } from "@/lib/auth";
 import {
   formatBanglaDate,
   formatEnglishDate,
@@ -34,7 +32,6 @@ import {
 } from "@/lib/dates";
 import { getDailyGuidance } from "@/lib/islamic-content";
 import { getTodayFastingInfo } from "@/lib/prayer-times";
-import { getSiteSettings } from "@/lib/site-settings";
 
 const TILE_TONES: Record<string, { card: string; icon: string }> = {
   "text-cat-salah": { card: "from-cat-salah/14 hover:border-cat-salah/50", icon: "bg-cat-salah/15 text-cat-salah ring-cat-salah/25" },
@@ -53,8 +50,9 @@ type QuickItem = { href: string; icon: LucideIcon; title: string; text: string; 
 type QuickGroup = { title: string; items: QuickItem[] };
 
 /** Every feature of the site as one tap-able card. `needsLogin` routes sit behind the sign-in wall. */
-function buildQuickGroups(signedIn: boolean, hijri: string): QuickGroup[] {
-  const gated = (path: string) => (signedIn ? path : `/login?next=${path}`);
+function buildQuickGroups(hijri: string): QuickGroup[] {
+  // /dashboard/* is guarded by the proxy: guests are sent to /login?next=… automatically, so links stay the same for everyone.
+  const gated = (path: string) => path;
   return [
     {
       title: "প্রতিদিনের আমল",
@@ -88,27 +86,16 @@ function buildQuickGroups(signedIn: boolean, hijri: string): QuickGroup[] {
   ];
 }
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ auth?: string; next?: string }>;
-}) {
-  const params = await searchParams;
-  // Old links used `/?auth=login` — the login screen now lives at /login.
-  if (params.auth)
-    redirect(
-      params.next ? `/login?next=${encodeURIComponent(params.next)}` : "/login",
-    );
+/** No per-visitor data on the server: the page is cached (ISR) and refreshed every 10 minutes. */
+export const revalidate = 600;
 
-  const session = await auth.api.getSession({ headers: await headers() });
-  const [timings, guidance, site] = await Promise.all([
+export default async function HomePage() {
+  const [timings, guidance] = await Promise.all([
     getTodayFastingInfo(),
     getDailyGuidance(),
-    getSiteSettings(),
   ]);
   const today = new Date();
-  const appHref = session ? "/dashboard" : "/login";
-  const quickGroups = buildQuickGroups(Boolean(session), formatHijriDate(today));
+  const quickGroups = buildQuickGroups(formatHijriDate(today));
 
   return (
     <main className="landing-canvas min-h-dvh overflow-x-clip text-foreground">
@@ -129,12 +116,7 @@ export default async function HomePage({
               প্রতিদিনের আমলনামা, তাকবীরে উলার ধারাবাহিকতা, আল-কুরআন ও হাদীস — উস্তাদজির তত্ত্বাবধানে।
             </p>
             <div data-reveal className="mx-auto mt-5 flex max-w-md gap-2 sm:gap-3 lg:mx-0 lg:mt-8">
-              <Button asChild size="lg" variant="cta" className="min-w-0 flex-[1.4] gap-1.5 rounded-[10px] px-3 sm:flex-none sm:px-6">
-                <Link href={session ? "/dashboard/amalnama" : "/login"}>
-                  {session ? "আজকের আমলনামা" : "প্রবেশ করুন"}
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
+              <AuthCta size="lg" variant="cta" className="min-w-0 flex-[1.4] gap-1.5 rounded-[10px] px-3 sm:flex-none sm:px-6" guest={{ href: "/login", label: "প্রবেশ করুন" }} member={{ href: "/dashboard/amalnama", label: "আজকের আমলনামা" }} />
               <Button asChild size="lg" variant="outline" className="min-w-0 flex-1 gap-1.5 rounded-[10px] px-2.5 sm:flex-none sm:px-6">
                 <Link href="/quran">
                   <BookOpenCheck className="size-4" /> কুরআন পড়ুন
@@ -203,17 +185,7 @@ export default async function HomePage({
               নিয়মিত ছোট আমলই ইনশাআল্লাহ বড় পরিবর্তনের পথ তৈরি করে।
             </p>
           </div>
-          <Button
-            asChild
-            size="lg"
-            variant="cta"
-            className="w-full sm:w-auto"
-          >
-            <Link href={appHref}>
-              {session ? "ড্যাশবোর্ড" : "প্রবেশ / নিবন্ধন"}{" "}
-              <ArrowRight className="size-5" />
-            </Link>
-          </Button>
+          <AuthCta size="lg" variant="cta" className="w-full sm:w-auto" guest={{ href: "/login", label: "প্রবেশ / নিবন্ধন" }} member={{ href: "/dashboard", label: "ড্যাশবোর্ড" }} />
           </div>
         </Reveal>
       </section>

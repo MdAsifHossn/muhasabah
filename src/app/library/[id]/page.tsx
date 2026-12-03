@@ -17,6 +17,9 @@ async function findBook(rawId: string) {
   return { book: catalogue.find((item) => item.id === id) ?? null, catalogue };
 }
 
+/** Book pages come from the cached catalogue: build them once, refresh daily. */
+export const revalidate = 86400;
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   try {
     const { book } = await findBook((await params).id);

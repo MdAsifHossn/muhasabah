@@ -29,6 +29,7 @@ export const auth = betterAuth({
       role: { type: "string", defaultValue: "MEMBER", input: false },
       isActive: { type: "boolean", defaultValue: true, input: false },
       joinedAt: { type: "date", input: false },
+      hideAmalnama: { type: "boolean", required: false, defaultValue: false, input: false },
       gender: { type: "string", defaultValue: "OTHER", input: true },
     },
   },

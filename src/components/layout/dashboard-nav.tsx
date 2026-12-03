@@ -100,6 +100,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "নোটিশ দিন", href: "/dashboard/ustad/notices", icon: Megaphone },
       { label: "আমলের তালিকা", href: "/dashboard/amal-items", icon: ListChecks },
       { label: "ব্যবহারকারী ব্যবস্থাপনা", href: "/dashboard/admin/members", icon: Users },
+      { label: "সাইটের চেহারা (গ্লোবাল)", href: "/dashboard/admin/appearance", icon: Palette },
       { label: "সিস্টেম সেটিংস", href: "/dashboard/admin/settings", icon: Settings },
     ],
   },

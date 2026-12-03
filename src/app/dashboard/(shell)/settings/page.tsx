@@ -5,7 +5,6 @@ import Link from "next/link";
 import { CardSection } from "@/components/design/card-section";
 import { PageHeader } from "@/components/design/page-header";
 import { MyTheme } from "@/components/theme/my-theme";
-import { AppearanceEditor } from "@/components/theme/appearance-editor";
 import { isStaffRole, requireUser } from "@/lib/permissions";
 import { getSiteSettings } from "@/lib/site-settings";
 
@@ -19,22 +18,17 @@ export default async function SettingsPage() {
   const links = [
     { href: "/dashboard/profile", icon: UserRound, title: "প্রোফাইল", note: "নাম, ইমেইল, পাসওয়ার্ড ও আমলনামা প্রাইভেসি" },
     { href: "/dashboard/prayer", icon: BellRing, title: "রিমাইন্ডার ও পুশ", note: "নামাজের সময় ও নিষিদ্ধ সময়ের নোটিফিকেশন" },
-    ...(staff ? [{ href: "/dashboard/admin/settings", icon: ShieldCheck, title: "সিস্টেম সেটিংস", note: "সিস্টেমের নীতি ও রক্ষণাবেক্ষণ (উস্তাদজি)" }] : []),
+    ...(staff ? [{ href: "/dashboard/admin/appearance", icon: Palette, title: "সাইটের গ্লোবাল চেহারা", note: "সবার ডিফল্ট থিম ও ব্যাকগ্রাউন্ড (উস্তাদজি)" }, { href: "/dashboard/admin/settings", icon: ShieldCheck, title: "সিস্টেম সেটিংস", note: "সিস্টেমের নীতি ও রক্ষণাবেক্ষণ (উস্তাদজি)" }] : []),
   ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description={staff ? "নিজের ডিভাইসের থিম বেছে নিন; উস্তাদজি হিসেবে পুরো সাইটের ডিফল্টও ঠিক করতে পারবেন।" : "সাইটের থিম উস্তাদজি ঠিক করেন। চাইলে আপনি শুধু নিজের ডিভাইসের জন্য আলাদা থিম বেছে নিতে পারেন।"} />
+      <PageHeader eyebrow="অ্যাকাউন্ট" title="সেটিংস" description="সাইটের থিম উস্তাদজি ঠিক করেন। চাইলে আপনি শুধু নিজের ডিভাইসের জন্য আলাদা থিম বেছে নিতে পারেন।" />
 
       <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> আমার থিম (শুধু এই ডিভাইসে)</span>} description="শুধু আপনি দেখবেন — অন্য কারও চেহারা বদলাবে না। না বাছলে সাইটের থিম চলবে।">
         <MyTheme siteTheme={settings.theme} />
       </CardSection>
 
-      {staff ? (
-        <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> সাইটের ডিফল্ট চেহারা (সবার জন্য)</span>} description="প্রকাশ করলে যারা নিজে থিম বাছেননি, তারা সবাই এটাই দেখবে।">
-          <AppearanceEditor savedTheme={settings.theme} savedBackground={settings.background} />
-        </CardSection>
-      ) : null}
 
       <section aria-label="অন্যান্য সেটিংস" className="grid gap-3 sm:grid-cols-2">
         {links.map((item) => (

@@ -1,5 +1,5 @@
-import { Role } from "@prisma/client";
-import { headers } from "next/headers";
+"use client";
+
 import Link from "next/link";
 
 import { Brand } from "@/components/brand";
@@ -9,24 +9,17 @@ import { SiteNavLinks } from "@/components/layout/site-nav-links";
 import { UserMenu } from "@/components/layout/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { auth } from "@/lib/auth";
-import { roleLabels } from "@/lib/constants";
-import { isStaffRole } from "@/lib/permissions";
-import { prisma } from "@/lib/prisma";
+import { authClient } from "@/lib/auth-client";
+
+const ROLE_LABELS: Record<string, string> = { MEMBER: "সদস্য", USTADH: "উস্তাদজি", ADMIN: "পুরনো অ্যাডমিন (মাইগ্রেট করুন)" };
 
 /**
- * Top bar for public pages (landing, calendar). Same account dropdown as the
- * dashboard when signed in; guests get a compact menu + "প্রবেশ".
+ * Top bar for public pages (landing, calendar, reading pages). It reads the session in the browser, so the page itself
+ * has no per-visitor data and can be served from the cache/CDN. Account area keeps a fixed size while it loads (no jump).
  */
-export async function SiteHeader() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  const user = session?.user?.isActive ? session.user : null;
-  const userRecord = user
-    ? await prisma.user.findUnique({
-        where: { id: user.id },
-        select: { hideAmalnama: true },
-      })
-    : null;
+export function SiteHeader() {
+  const { data, isPending } = authClient.useSession();
+  const user = data?.user && data.user.isActive ? data.user : null;
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
@@ -41,10 +34,12 @@ export async function SiteHeader() {
               site
               name={user.name}
               email={user.email}
-              roleLabel={roleLabels[user.role as Role]}
-              isStaff={isStaffRole(user.role)}
-              hideAmalnama={userRecord?.hideAmalnama ?? false}
+              roleLabel={ROLE_LABELS[user.role] ?? ""}
+              isStaff={user.role === "USTADH"}
+              hideAmalnama={Boolean((user as { hideAmalnama?: boolean }).hideAmalnama)}
             />
+          ) : isPending ? (
+            <span aria-hidden className="h-10 w-24" />
           ) : (
             <>
               <GuestMenu />

@@ -7,6 +7,12 @@ import { DUA_BOOKS, DUA_CHAPTERS } from "@/lib/dua-catalog";
 import { bnNum } from "@/lib/quran";
 
 type Props = { params: Promise<{ chapterId: string }> };
+
+export const revalidate = 604800;
+export function generateStaticParams() {
+  return DUA_CHAPTERS.map((chapter) => ({ chapterId: String(chapter.id) }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { chapterId } = await params;
   const chapter = DUA_CHAPTERS.find((entry) => entry.id === chapterId);

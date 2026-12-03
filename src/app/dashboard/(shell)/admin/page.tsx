@@ -1,5 +1,5 @@
 import { DailyEntryStatus, Gender, Role } from "@prisma/client";
-import { CalendarCheck2, ClipboardCheck, LayoutGrid, ListChecks, Megaphone, Settings, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
+import { CalendarCheck2, ClipboardCheck, LayoutGrid, ListChecks, Megaphone, Palette, Settings, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/design/page-header";
@@ -74,6 +74,7 @@ export default async function AdminOverviewPage() {
           { href: "/dashboard/ustad/reviews", label: "রিভিউ", icon: CalendarCheck2 },
           { href: "/dashboard/amal-items", label: "আমল আইটেম", icon: ListChecks },
           { href: "/dashboard/ustad/notices", label: "নোটিশ", icon: Megaphone },
+          { href: "/dashboard/admin/appearance", label: "সাইটের চেহারা", icon: Palette },
           { href: "/dashboard/admin/settings", label: "সেটিংস", icon: Settings },
         ].map((item) => (
           <Link key={item.href} href={item.href} className="surface flex flex-col items-center gap-2 rounded-card p-3 text-center text-[13px] font-semibold text-foreground transition hover:border-hairline-strong active:scale-[0.98]">
