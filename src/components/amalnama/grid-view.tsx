@@ -381,6 +381,8 @@ export function GridView({
           </Link>
         ) : null}
         {canManage && !isSelf ? <Link href={`/dashboard/amalnama?member=${memberId}`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-hairline-strong bg-surface px-4 text-sm font-semibold text-foreground"><NotebookPen className="size-4" /> আজকের আমল সম্পাদনা</Link> : null}
+        {/* আমল-অ্যাডমিন: may comment, so may also read today's form (read-only). */}
+        {!canManage && canComment ? <Link href={`/dashboard/amalnama?member=${memberId}`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-hairline-strong bg-surface px-4 text-sm font-semibold text-foreground"><NotebookPen className="size-4" /> আজকের আমল দেখুন</Link> : null}
       </div>
     </div>
   );

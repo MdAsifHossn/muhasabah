@@ -37,7 +37,7 @@ function percentTone(value: number) {
   return "text-danger";
 }
 
-export function MemberBoard({ members }: { members: BoardMember[] }) {
+export function MemberBoard({ members, readOnly = false }: { members: BoardMember[]; readOnly?: boolean }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -143,6 +143,7 @@ export function MemberBoard({ members }: { members: BoardMember[] }) {
                     >
                       <LayoutGrid className="size-3.5" /> রিপোর্ট
                     </Link>
+                    {readOnly ? null : (<>
                     <Link
                       href={`/dashboard/amalnama?member=${member.id}`}
                       className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-hairline-strong text-[11px] font-semibold text-foreground"
@@ -155,6 +156,7 @@ export function MemberBoard({ members }: { members: BoardMember[] }) {
                     >
                       রিভিউ
                     </Link>
+                    </>)}
                   </div>
                 </>
               ) : null}

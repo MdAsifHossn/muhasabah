@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { createManagedUser, deleteManagedUser, resetManagedUserPassword, setGroupCreator, updateManagedUser, type UserActionResult } from "@/lib/actions/admin-users";
+import { createManagedUser, deleteManagedUser, resetManagedUserPassword, setAmalAdmin, setGroupCreator, updateManagedUser, type UserActionResult } from "@/lib/actions/admin-users";
 import { genderLabels } from "@/lib/amal-audience";
 import { roleLabels } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,8 @@ export type ManagedUser = {
   hideAmalnama: boolean;
   /** Member may create groups and add people (Ustadhji always may). */
   groupCreator: boolean;
+  /** আমল-অ্যাডমিন: a member who may see every member's Amalnama and give feedback (Ustadhji always may). */
+  amalAdmin: boolean;
 };
 
 type Editor = { mode: "create" } | { mode: "edit"; user: ManagedUser } | { mode: "password"; user: ManagedUser } | { mode: "delete"; user: ManagedUser } | null;
@@ -178,6 +180,7 @@ export function UserManager({ users, currentUserId }: { users: ManagedUser[]; cu
                       </Badge>
                     ) : null}
                     {user.role === Role.MEMBER && user.groupCreator ? <Badge variant="soft">গ্রুপ নির্মাতা</Badge> : null}
+                    {user.role === Role.MEMBER && user.amalAdmin ? <Badge variant="gold">অ্যাডমিন</Badge> : null}
                   </div>
                   <p className="mt-2 text-[11px] text-subtle-foreground">
                     যোগদান {new Date(user.joinedAt).toLocaleDateString("bn-BD", { day: "numeric", month: "short", year: "numeric" })}
@@ -192,6 +195,15 @@ export function UserManager({ users, currentUserId }: { users: ManagedUser[]; cu
                     <span className="block text-xs text-muted-foreground">গ্রুপ খুলতে ও সদস্য যোগ করতে পারবেন</span>
                   </span>
                   <Switch checked={user.groupCreator} disabled={isPending || !user.isActive} onCheckedChange={(next) => run(() => setGroupCreator(user.id, next))} aria-label={`${user.name} কে গ্রুপ তৈরির অনুমতি`} />
+                </label>
+              ) : null}
+              {user.role === Role.MEMBER ? (
+                <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-surface-sunken px-3 py-2.5 text-sm">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">অ্যাডমিন ক্ষমতা</span>
+                    <span className="block text-xs text-muted-foreground">সব সদস্যের আমলনামা দেখা, মতামত ও মন্তব্য, জমার নোটিফিকেশন</span>
+                  </span>
+                  <Switch checked={user.amalAdmin} disabled={isPending || !user.isActive} onCheckedChange={(next) => run(() => setAmalAdmin(user.id, next))} aria-label={`${user.name} কে অ্যাডমিন ক্ষমতা`} />
                 </label>
               ) : null}
               <div className="mt-3 flex gap-2 border-t border-hairline pt-3">
@@ -264,7 +276,7 @@ export function UserManager({ users, currentUserId }: { users: ManagedUser[]; cu
           </label>
           <p className="rounded-xl bg-surface-sunken px-3 py-2 text-xs leading-5 text-muted-foreground">
             <UsersRound className="mr-1 inline size-3.5" />
-            সদস্য: নিজের আমলনামা • উস্তাদজি: সদস্যদের আমলনামা দেখা, মন্তব্য, রিভিউ, নোটিশ, আমল আইটেম ও সম্পূর্ণ ব্যবস্থাপনা।
+            সদস্য: নিজের আমলনামা • অ্যাডমিন (সদস্যের সুইচ): এর সঙ্গে সদস্যদের আমলনামা দেখা, মন্তব্য ও রিভিউ • উস্তাদজি: সদস্যদের আমলনামা দেখা, মন্তব্য, রিভিউ, নোটিশ, আমল আইটেম ও সম্পূর্ণ ব্যবস্থাপনা।
           </p>
           <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? "সংরক্ষণ হচ্ছে…" : editing ? "পরিবর্তন সংরক্ষণ" : "ব্যবহারকারী তৈরি করুন"}

@@ -10,7 +10,7 @@ import { MemberBoard, type BoardMember } from "@/components/ustad/member-board";
 import { Badge } from "@/components/ui/badge";
 import { loadPrayerStreaks } from "@/lib/streaks";
 import { bangladeshDateKey, formatBanglaDate, getBangladeshToday, startOfBangladeshDay } from "@/lib/dates";
-import { requireUstadhOrAdmin } from "@/lib/permissions";
+import { isStaffRole, requireReviewer } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "তত্ত্বাবধান ড্যাশবোর্ড" };
@@ -27,7 +27,9 @@ function timeAgo(date: Date) {
 }
 
 export default async function UstadDashboardPage() {
-  const session = await requireUstadhOrAdmin();
+  // Ustadhji or an আমল-অ্যাডমিন (who only gets the read + review links below).
+  const session = await requireReviewer();
+  const staff = isStaffRole(session.user.role);
   const today = startOfBangladeshDay(getBangladeshToday());
 
   const members = await prisma.user.findMany({
@@ -40,7 +42,7 @@ export default async function UstadDashboardPage() {
 
   const header = (
     <PageHeader
-      eyebrow="উস্তাদ প্যানেল"
+      eyebrow={staff ? "উস্তাদ প্যানেল" : "অ্যাডমিন প্যানেল"}
       title={`আসসালামু আলাইকুম, ${session.user.name}`}
       description={`${formatBanglaDate(today)} — সদস্যদের আজকের আমলনামা, যাদের মনোযোগ দরকার এবং সাম্প্রতিক জমা এক নজরে।`}
     />
@@ -158,9 +160,9 @@ export default async function UstadDashboardPage() {
           { href: "/dashboard/amalnama/grid?days=7", label: "সদস্যদের আমলনামা", icon: ClipboardList },
           { href: "/dashboard/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
           { href: "/dashboard/ustad/reviews", label: "রিভিউ লিখুন", icon: MessageCircleHeart },
-          { href: "/dashboard/ustad/notices", label: "নোটিশ দিন", icon: Megaphone },
-          { href: "/dashboard/amal-items", label: "আমল আইটেম", icon: ListChecks },
-        ].map((item) => (
+          { href: "/dashboard/ustad/notices", label: "নোটিশ দিন", icon: Megaphone, staffOnly: true },
+          { href: "/dashboard/amal-items", label: "আমল আইটেম", icon: ListChecks, staffOnly: true },
+        ].filter((item) => staff || !item.staffOnly).map((item) => (
           <Link key={item.href} href={item.href} className="surface flex items-center gap-2.5 rounded-card p-3 text-sm font-semibold text-foreground transition hover:border-hairline-strong active:scale-[0.98]">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
               <item.icon className="size-[18px]" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CheckCheck, Flame, Megaphone, MessageCircle } from "lucide-react";
+import { Bell, CheckCheck, ClipboardCheck, Flame, Megaphone, MessageCircle } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -8,12 +8,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { toBanglaDigits } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-type Item = { id: string; kind: "MESSAGE" | "NOTICE" | "STREAK"; title: string; body: string; href: string; readAt: string | null; createdAt: string };
+type Item = { id: string; kind: "MESSAGE" | "NOTICE" | "STREAK" | "SUBMIT"; title: string; body: string; href: string; readAt: string | null; createdAt: string };
 
 const ICONS = {
   MESSAGE: { icon: MessageCircle, tone: "bg-cat-quran/15 text-cat-quran" },
   NOTICE: { icon: Megaphone, tone: "bg-warning/15 text-warning" },
   STREAK: { icon: Flame, tone: "bg-cat-service/15 text-cat-service" },
+  SUBMIT: { icon: ClipboardCheck, tone: "bg-success/15 text-success" },
 } as const;
 
 function ago(iso: string) {

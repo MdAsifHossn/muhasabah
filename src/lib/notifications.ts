@@ -4,17 +4,18 @@ import { pushToUsers } from "@/lib/push";
 import { prisma } from "@/lib/prisma";
 
 /**
- * In-app notifications. Deliberately limited to three things:
+ * In-app notifications. Deliberately limited to four things:
  *  - a new chat message (to the other side of the thread),
  *  - a new notice from Ustadhji (to its audience),
  *  - a prayer-streak milestone (to Ustadhji) — every 40 days of unbroken
- *    তাকবীরে উলা / আউয়াল ওয়াক্ত.
- * Submitting / not submitting the daily amalnama never notifies anyone.
+ *    তাকবীরে উলা / আউয়াল ওয়াক্ত,
+ *  - a member submitting their daily amalnama (to Ustadhji and the আমল-অ্যাডমিনরা) —
+ *    once per member per day, never for a hidden amalnama. Not submitting notifies no one.
  *
  * Every helper is best-effort: a failed notification must never break the
  * action (sending a message, posting a notice, saving an amalnama) it hangs off.
  */
-export type NotificationKind = "MESSAGE" | "NOTICE" | "STREAK";
+export type NotificationKind = "MESSAGE" | "NOTICE" | "STREAK" | "SUBMIT";
 
 type Draft = { kind: NotificationKind; title: string; body: string; href: string };
 
@@ -44,13 +45,23 @@ async function activeStaffIds(exceptId?: string) {
   return staff.map((user) => user.id);
 }
 
-export async function notifyNewMessage(input: { memberId: string; senderId: string; senderName: string; fromStaff: boolean; body: string }) {
+/** Everyone who reviews Amalnama: active Ustadhji + active আমল-অ্যাডমিন members. */
+async function activeReviewerIds(exceptId?: string) {
+  const reviewers = await prisma.user.findMany({
+    where: { isActive: true, OR: [{ role: Role.USTADH }, { role: Role.MEMBER, amalAdmin: true }], ...(exceptId ? { id: { not: exceptId } } : {}) },
+    select: { id: true },
+  });
+  return reviewers.map((user) => user.id);
+}
+
+export async function notifyNewMessage(input: { memberId: string; senderId: string; senderName: string; fromStaff: boolean; fromUstadh?: boolean; body: string }) {
   try {
     const draft = { kind: "MESSAGE" as const, body: preview(input.body) };
     if (input.fromStaff) {
-      await upsertFor([input.memberId], { ...draft, title: "উস্তাদজির নতুন বার্তা", href: "/dashboard/messages" }, () => `thread:${input.memberId}:staff`);
+      const title = input.fromUstadh === false ? `${input.senderName} (অ্যাডমিন) বার্তা পাঠিয়েছেন` : "উস্তাদজির নতুন বার্তা";
+      await upsertFor([input.memberId], { ...draft, title, href: "/dashboard/messages" }, () => `thread:${input.memberId}:staff`);
     } else {
-      const staffIds = await activeStaffIds(input.senderId);
+      const staffIds = await activeReviewerIds(input.senderId);
       await upsertFor(staffIds, { ...draft, title: `${input.senderName} বার্তা পাঠিয়েছেন`, href: `/dashboard/ustad/messages/${input.memberId}` }, () => `thread:${input.memberId}:member`);
     }
   } catch (error) {
@@ -83,6 +94,19 @@ export async function notifyStreakMilestone(input: { memberId: string; memberNam
     );
   } catch (error) {
     console.error("notifyStreakMilestone failed", error);
+  }
+}
+
+/** Called when a member submits a day's amalnama for the first time: tells Ustadhji and the আমল-অ্যাডমিনরা. */
+export async function notifyAmalnamaSubmitted(input: { memberId: string; memberName: string; dateKey: string; dateLabel: string; percent: number }) {
+  try {
+    await upsertFor(
+      await activeReviewerIds(input.memberId),
+      { kind: "SUBMIT", title: `${input.memberName} আমলনামা জমা দিয়েছেন`, body: `${input.dateLabel} • ${Math.round(input.percent).toLocaleString("bn-BD")}% সম্পন্ন`, href: `/dashboard/amalnama/grid?member=${input.memberId}&days=7` },
+      () => `submit:${input.memberId}:${input.dateKey}`,
+    );
+  } catch (error) {
+    console.error("notifyAmalnamaSubmitted failed", error);
   }
 }
 

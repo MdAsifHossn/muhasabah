@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 import { loadReactions, previewText, type ReactionSummary, type ReplyPreview } from "@/lib/chat-shared";
 import { maybePurgeOldChat } from "@/lib/chat-retention";
-import { isStaffRole } from "@/lib/permissions";
+import { canStaffThread, isStaffRole } from "@/lib/permissions";
 import { prisma as sharedPrisma } from "@/lib/prisma";
 
 /**
@@ -61,7 +61,7 @@ export type ChatMessage = {
   reactions: ReactionSummary[];
 };
 
-export type ChatViewer = { id: string; role: unknown };
+export type ChatViewer = { id: string; role: unknown; amalAdmin?: boolean | null };
 
 const THREAD_LIMIT = 300;
 
@@ -124,7 +124,7 @@ export async function getUnreadCountFor(user: ChatViewer): Promise<number> {
 
 /** Whether the viewer may read / post in this member's thread. */
 export function canAccessThread(memberId: string, viewer: ChatViewer) {
-  return isStaffRole(viewer.role) || viewer.id === memberId;
+  return canStaffThread(viewer, memberId) || viewer.id === memberId;
 }
 
 export type InboxThread = {

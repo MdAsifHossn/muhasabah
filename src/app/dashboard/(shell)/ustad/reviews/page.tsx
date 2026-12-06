@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/design/empty-state";
 import { PageHeader } from "@/components/design/page-header";
 import { ReviewCard, ReviewComposer, type ReviewView } from "@/components/ustad/review-composer";
 import { Card, CardContent } from "@/components/ui/card";
-import { isAdminRole, requireUstadhOrAdmin } from "@/lib/permissions";
+import { isAdminRole, requireReviewer } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "সদস্যদের রিভিউ" };
@@ -13,14 +13,15 @@ export const metadata = { title: "সদস্যদের রিভিউ" };
 const isId = (value: unknown): value is string => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 
 export default async function UstadReviewsPage({ searchParams }: { searchParams: Promise<{ member?: string; cycle?: string }> }) {
-  const session = await requireUstadhOrAdmin();
+  const session = await requireReviewer();
   const params = await searchParams;
   const isAdmin = isAdminRole(session.user.role);
 
   const [members, reviews] = await Promise.all([
-    prisma.user.findMany({ where: { isActive: true, role: Role.MEMBER, hideAmalnama: false }, orderBy: { name: "asc" }, select: { id: true, name: true, gender: true } }),
+    // An আমল-অ্যাডমিন is a member too — never offered to review themself.
+    prisma.user.findMany({ where: { isActive: true, role: Role.MEMBER, hideAmalnama: false, id: { not: session.user.id } }, orderBy: { name: "asc" }, select: { id: true, name: true, gender: true } }),
     prisma.ustadhReview.findMany({
-      // Admin sees every review; an Ustadh sees the ones they wrote.
+      // Ustadhji sees every review; an আমল-অ্যাডমিন sees the ones they wrote.
       where: { member: { hideAmalnama: false }, ...(isAdmin ? {} : { reviewerId: session.user.id }) },
       orderBy: { updatedAt: "desc" },
       take: 60,
@@ -44,7 +45,7 @@ export default async function UstadReviewsPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="উস্তাদ প্যানেল"
+        eyebrow={isAdmin ? "উস্তাদ প্যানেল" : "অ্যাডমিন প্যানেল"}
         title="সদস্যদের রিভিউ"
         description="সদস্যের আমলনামা দেখে উৎসাহ ও নসীহত দিন। প্রতি সদস্যের জন্য আপনার একটি চলমান রিভিউ থাকে — আবার লিখলে আপডেট হবে।"
       />

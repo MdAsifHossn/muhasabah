@@ -37,6 +37,7 @@ export function SiteHeader() {
               roleLabel={ROLE_LABELS[user.role] ?? ""}
               isStaff={user.role === "USTADH"}
               hideAmalnama={Boolean((user as { hideAmalnama?: boolean }).hideAmalnama)}
+              amalAdmin={Boolean((user as { amalAdmin?: boolean }).amalAdmin)}
             />
           ) : isPending ? (
             <span aria-hidden className="h-10 w-24" />

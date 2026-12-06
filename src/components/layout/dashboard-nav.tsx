@@ -41,7 +41,8 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { cn } from "@/lib/utils";
 
 type NavItem = { label: string; href: string; icon: LucideIcon; roles?: Role[] };
-type NavGroup = { title?: string; items: NavItem[]; roles?: Role[] };
+/** `amalAdminOnly`: shown only to a MEMBER whom Ustadhji made an আমল-অ্যাডমিন. */
+type NavGroup = { title?: string; items: NavItem[]; roles?: Role[]; amalAdminOnly?: boolean };
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -51,6 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "হোম", href: "/dashboard", icon: Home },
       { label: "আজকের আমল", href: "/dashboard/amalnama", icon: ClipboardCheck },
       { label: "আমলের খাতা (দিনভিত্তিক)", href: "/dashboard/amalnama/grid", icon: LayoutGrid },
+      { label: "সবার আমলনামা", href: "/dashboard/members", icon: UsersRound },
       { label: "আগের দিনের আমল", href: "/dashboard/amalnama/history", icon: CalendarRange },
       { label: "আমার উন্নতি", href: "/dashboard/progress", icon: BarChart3 },
       { label: "নামাজের সময়", href: "/dashboard/prayer", icon: AlarmClock },
@@ -89,6 +91,17 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    // আমল-অ্যাডমিন: only the read + feedback pages of the Ustadh panel.
+    title: "অ্যাডমিন প্যানেল",
+    roles: ["MEMBER"],
+    amalAdminOnly: true,
+    items: [
+      { label: "সদস্যদের আজকের অবস্থা", href: "/dashboard/ustad", icon: UsersRound },
+      { label: "সদস্যদের বার্তা", href: "/dashboard/ustad/messages", icon: Inbox },
+      { label: "মতামত লিখুন", href: "/dashboard/ustad/reviews", icon: MessageCircleHeart },
+    ],
+  },
+  {
     title: "উস্তাদ প্যানেল",
     roles: ["USTADH"],
     items: [
@@ -122,16 +135,16 @@ function isActive(pathname: string, href: string) {
   return matches.reduce((longest, h) => (h.length > longest.length ? h : longest), matches[0]) === href;
 }
 
-function visibleGroups(role: Role) {
+function visibleGroups(role: Role, amalAdmin: boolean) {
   return NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || item.roles.includes(role)) }))
-    .filter((group) => (!group.roles || group.roles.includes(role)) && group.items.length > 0);
+    .filter((group) => (!group.roles || group.roles.includes(role)) && (!group.amalAdminOnly || amalAdmin) && group.items.length > 0);
 }
 
-function NavList({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
+function NavList({ role, amalAdmin = false, onNavigate }: { role: Role; amalAdmin?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="মূল নেভিগেশন" className="space-y-5">
-      {visibleGroups(role).map((group, index) => (
+      {visibleGroups(role, amalAdmin).map((group, index) => (
         <div key={group.title ?? index}>
           {group.title ? (
             <p className="mb-1.5 px-3 text-[11px] font-bold tracking-wider text-subtle-foreground">{group.title}</p>
@@ -165,15 +178,15 @@ function NavList({ role, onNavigate }: { role: Role; onNavigate?: () => void }) 
 }
 
 /** Desktop sidebar body. */
-export function DashboardNav({ role }: { role: Role }) {
-  return <NavList role={role} />;
+export function DashboardNav({ role, amalAdmin = false }: { role: Role; amalAdmin?: boolean }) {
+  return <NavList role={role} amalAdmin={amalAdmin} />;
 }
 
 /**
  * Phone navigation: four primary tabs + "আরও" which opens a full-height
  * sheet with every section the role can reach (and sign-out / theme).
  */
-export function MobileBottomNav({ role, name, roleLabel }: { role: Role; name: string; roleLabel: string }) {
+export function MobileBottomNav({ role, amalAdmin = false, name, roleLabel }: { role: Role; amalAdmin?: boolean; name: string; roleLabel: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -230,7 +243,7 @@ export function MobileBottomNav({ role, name, roleLabel }: { role: Role; name: s
           <span className="text-sm font-medium text-muted-foreground">থিম</span>
           <ThemeToggle />
         </div>
-        <NavList role={role} onNavigate={() => setOpen(false)} />
+        <NavList role={role} amalAdmin={amalAdmin} onNavigate={() => setOpen(false)} />
         <div className="mt-4 border-t pt-3">
           <SignOutButton />
         </div>

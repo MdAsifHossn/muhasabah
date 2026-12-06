@@ -11,7 +11,7 @@ import { applicableItems, isNaflFastingItem, naflFastingReasonFor } from "@/lib/
 import { categoryLabels } from "@/lib/constants";
 import { findEntryForDay } from "@/lib/cycles";
 import { formatBanglaDate, formatHijriDate, getBangladeshToday, getBangladeshWeekday, startOfBangladeshDay, toBanglaDigits } from "@/lib/dates";
-import { isStaffRole, requireUser } from "@/lib/permissions";
+import { isAmalAdmin, isStaffRole, requireUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@prisma/client";
 import { cn } from "@/lib/utils";
@@ -31,10 +31,14 @@ const weekdayBn: Record<string, string> = {
 export default async function AmalnamaPage({ searchParams }: { searchParams: Promise<{ day?: string; member?: string; date?: string }> }) {
   const session = await requireUser();
   const params = await searchParams;
-  const staffEditor = isStaffRole(session.user.role) && typeof params.member === "string" && /^[a-f\d]{24}$/i.test(params.member);
-  const targetUserId = staffEditor ? params.member! : session.user.id;
+  const requestedMember = typeof params.member === "string" && /^[a-f\d]{24}$/i.test(params.member) ? params.member : null;
+  const staffEditor = isStaffRole(session.user.role) && requestedMember !== null;
+  // আমল-অ্যাডমিন: may open another member's day, read-only (no saving, unlocking or deleting).
+  const reviewerView = !staffEditor && isAmalAdmin(session.user) && requestedMember !== null && requestedMember !== session.user.id;
+  const otherMember = staffEditor || reviewerView;
+  const targetUserId = otherMember ? requestedMember! : session.user.id;
   const day: "today" | "yesterday" = params.day === "yesterday" ? "yesterday" : "today";
-  const dateKey = staffEditor && typeof params.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : null;
+  const dateKey = otherMember && typeof params.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : null;
   const today = startOfBangladeshDay(getBangladeshToday());
   const yesterday = startOfBangladeshDay(addDays(today, -1));
   const date = dateKey ? startOfBangladeshDay(new Date(`${dateKey}T00:00:00+06:00`)) : day === "yesterday" ? yesterday : today;
@@ -73,7 +77,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
   const isPeriodDay = entry?.isPeriodDay ?? false;
   const items = applicableItems(allItems, { gender, weekday, isPeriodDay, date });
   const responses = new Map((entry?.responses ?? []).map((response) => [response.amalItemId, response]));
-  const locked = entry?.status === "LOCKED" && !staffEditor;
+  const locked = (entry?.status === "LOCKED" && !staffEditor) || reviewerView;
 
   const formItems: DailyFormItem[] = items.map((item) => {
     const response = responses.get(item.id);
@@ -99,7 +103,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
   });
 
   const meta = {
-    title: staffEditor ? `${viewer.name}-এর ${dateKey ? formatBanglaDate(date) : day === "today" ? "আজকের" : "গতকালের"} আমলনামা` : day === "today" ? "আজকের আমলনামা" : "গতকালের আমলনামা",
+    title: otherMember ? `${viewer.name}-এর ${dateKey ? formatBanglaDate(date) : day === "today" ? "আজকের" : "গতকালের"} আমলনামা` : day === "today" ? "আজকের আমলনামা" : "গতকালের আমলনামা",
     weekdayLabel: weekdayBn[weekday],
     banglaDate: formatBanglaDate(date),
     hijriDate: formatHijriDate(date),
@@ -123,7 +127,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
           ) : (
             <Link
               key={option}
-              href={`/dashboard/amalnama?${new URLSearchParams({ ...(option === "yesterday" ? { day: "yesterday" } : {}), ...(staffEditor ? { member: targetUserId } : {}) }).toString()}`}
+              href={`/dashboard/amalnama?${new URLSearchParams({ ...(option === "yesterday" ? { day: "yesterday" } : {}), ...(otherMember ? { member: targetUserId } : {}) }).toString()}`}
               role="tab"
               aria-selected={active}
               className={cn(
@@ -144,7 +148,8 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           {staffEditor ? <p className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-medium text-warning">উস্তাদজি মোড: এই সদস্যের আমলনামা সম্পাদনা, লক খোলা ও মুছে ফেলা যাবে।</p> : null}
-          {locked ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">এই দিনের আমলনামা লক করা — শুধু দেখা যাবে।</p> : null}
+          {reviewerView ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">অ্যাডমিন মোড: এই সদস্যের আমলনামা শুধু দেখা যাবে — মতামত দিতে গ্রিড বা রিভিউ পাতায় যান।</p> : null}
+          {locked && !reviewerView ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">এই দিনের আমলনামা লক করা — শুধু দেখা যাবে।</p> : null}
           <DailyForm
             key={`${day}-${entry?.updatedAt?.getTime() ?? 0}-${isPeriodDay}`}
             day={dateKey ? "today" : day}
@@ -156,10 +161,10 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
             memberId={staffEditor ? targetUserId : undefined}
             staffEditor={staffEditor}
             dateKey={dateKey ?? undefined}
-            excuseSlot={isFemale && !dateKey ? <PeriodToggle key="excuse" isPeriod={isPeriodDay} day={day} disabled={locked} memberId={staffEditor ? targetUserId : undefined} /> : null}
+            excuseSlot={isFemale && !dateKey ? <PeriodToggle key="excuse" isPeriod={isPeriodDay} day={day} disabled={locked} memberId={otherMember ? targetUserId : undefined} /> : null}
           />
-          {!staffEditor ? <PerfectDayCelebration /> : null}
-          <Link href={`/dashboard/amalnama/grid${staffEditor ? `?member=${targetUserId}` : ""}`} className="flex items-center justify-center gap-1.5 py-2 text-sm font-semibold text-primary">
+          {!otherMember ? <PerfectDayCelebration /> : null}
+          <Link href={`/dashboard/amalnama/grid${otherMember ? `?member=${targetUserId}` : ""}`} className="flex items-center justify-center gap-1.5 py-2 text-sm font-semibold text-primary">
             <LayoutGrid className="size-4" /> আগের দিনগুলোর হিসাব দেখুন
           </Link>
         </>

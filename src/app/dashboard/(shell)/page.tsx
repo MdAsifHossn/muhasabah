@@ -15,7 +15,7 @@ import { SUMMARY_WINDOW_DAYS } from "@/lib/cycles";
 import { loadPrayerStreak } from "@/lib/streaks";
 import { bangladeshDateKey, formatBanglaDate, formatEnglishDate, formatHijriDate, getBangladeshToday, getBangladeshWeekday, startOfBangladeshDay } from "@/lib/dates";
 import { getNoticesFor } from "@/lib/notices";
-import { isStaffRole, requireUser } from "@/lib/permissions";
+import { isAmalAdmin, isStaffRole, requireUser } from "@/lib/permissions";
 import { getTodayFastingInfo } from "@/lib/prayer-times";
 import { prisma } from "@/lib/prisma";
 
@@ -38,6 +38,7 @@ const quickLinks = [
 export default async function DashboardPage() {
   const session = await requireUser();
   const staff = isStaffRole(session.user.role);
+  const amalAdmin = isAmalAdmin(session.user);
   const today = startOfBangladeshDay(getBangladeshToday());
   const isFriday = getBangladeshWeekday(today) === "FRIDAY";
 
@@ -115,6 +116,17 @@ export default async function DashboardPage() {
           <div className="min-w-0 flex-1">
             <p className="font-bold text-gold-foreground">উস্তাদ প্যানেল</p>
             <p className="text-xs text-muted-foreground">সদস্যদের আজকের অবস্থা, মন্তব্য, রিভিউ ও নোটিশ</p>
+          </div>
+          <ArrowRight className="size-5 text-gold-foreground" />
+        </Link>
+      ) : amalAdmin ? (
+        <Link href="/dashboard/ustad" className="flex items-center gap-4 rounded-card border border-gold/40 bg-gold-soft p-4 transition hover:shadow-md">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gold text-white dark:text-[#0b3b40]">
+            <UsersRound className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-gold-foreground">অ্যাডমিন প্যানেল</p>
+            <p className="text-xs text-muted-foreground">সদস্যদের আজকের আমলনামা, মন্তব্য ও রিভিউ</p>
           </div>
           <ArrowRight className="size-5 text-gold-foreground" />
         </Link>

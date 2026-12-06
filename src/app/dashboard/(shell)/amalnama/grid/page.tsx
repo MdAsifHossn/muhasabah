@@ -32,14 +32,14 @@ import {
   getBangladeshToday,
   startOfBangladeshDay,
 } from "@/lib/dates";
-import { isStaffRole, requireUser } from "@/lib/permissions";
+import { canReview, isStaffRole, requireUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { loadPrayerStreak } from "@/lib/streaks";
 
 export const metadata = { title: "আমলনামা গ্রিড" };
 
-/** `?days=all` never renders more columns than this (most recent window kept). */
-const MAX_ALL_DAYS = 120;
+/** `?days=all` never renders more columns than this (most recent window kept): one year. */
+const MAX_ALL_DAYS = 366;
 
 export default async function AmalnamaGridPage({
   searchParams,
@@ -48,6 +48,8 @@ export default async function AmalnamaGridPage({
 }) {
   const session = await requireUser();
   const isSupervisor = isStaffRole(session.user.role);
+  // Ustadhji or an আমল-অ্যাডমিন: may open anyone's grid and comment (only Ustadhji edits / deletes days).
+  const isReviewer = canReview(session.user);
   const params = await searchParams;
   const range = parseGridDays(params.days);
   const rangeLabel =
@@ -56,8 +58,8 @@ export default async function AmalnamaGridPage({
     typeof params.member === "string" && /^[a-f\d]{24}$/i.test(params.member)
       ? params.member
       : null;
-  // A member only ever sees themself; staff may open anyone via ?member=.
-  const targetId = isSupervisor && requestedId ? requestedId : session.user.id;
+  // Everyone may open any member's khata via ?member= (read-only); a hidden one shows the hidden card.
+  const targetId = requestedId ?? session.user.id;
 
   const member = await prisma.user.findUnique({
     where: { id: targetId },
@@ -80,15 +82,12 @@ export default async function AmalnamaGridPage({
 
   const isSelf = member.id === session.user.id;
   const isUstadMember = member.role === Role.USTADH;
-  const pickerMembers = isSupervisor
-    ? await prisma.user.findMany({
-        where: { isActive: true, role: Role.MEMBER },
-        orderBy: { name: "asc" },
-        select: { id: true, name: true, gender: true },
-      })
-    : [];
-  const blockedOther =
-    !isSupervisor && !!requestedId && requestedId !== session.user.id;
+  const pickerMembers = await prisma.user.findMany({
+    where: { isActive: true, role: Role.MEMBER, ...(isReviewer ? {} : { OR: [{ hideAmalnama: false }, { id: session.user.id }] }) },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, gender: true },
+  });
+  const blockedOther = false;
   const hidden = !isSelf && (member.hideAmalnama || isUstadMember);
 
   return (
@@ -117,11 +116,11 @@ export default async function AmalnamaGridPage({
         </p>
       ) : null}
 
-      {isSupervisor ? <MemberPicker members={pickerMembers} selectedId={member.id} days={range} /> : null}
+      <MemberPicker members={pickerMembers} selectedId={member.id} days={range} />
 
       <GridRangeChips
         active={range}
-        memberId={isSupervisor && !isSelf ? member.id : undefined}
+        memberId={!isSelf ? member.id : undefined}
       />
 
       {hidden ? (
@@ -133,6 +132,7 @@ export default async function AmalnamaGridPage({
           rangeLabel={rangeLabel}
           isSelf={isSelf}
           viewerId={session.user.id}
+          canFeedback={isReviewer}
           canManage={isSupervisor}
         />
       )}
@@ -146,6 +146,7 @@ async function GridData({
   rangeLabel,
   isSelf,
   viewerId,
+  canFeedback,
   canManage,
 }: {
   member: { id: string; name: string; gender: string; joinedAt: Date };
@@ -153,6 +154,7 @@ async function GridData({
   rangeLabel: string;
   isSelf: boolean;
   viewerId: string;
+  canFeedback: boolean;
   canManage: boolean;
 }) {
   const today = startOfBangladeshDay(getBangladeshToday());
@@ -283,7 +285,7 @@ async function GridData({
       isSelf={isSelf}
       memberId={member.id}
       comments={comments}
-      canComment={canManage && !isSelf}
+      canComment={canFeedback && !isSelf}
       viewerId={viewerId}
       canManage={canManage}
     />

@@ -115,6 +115,27 @@ export async function setGroupCreator(userId: string, allowed: boolean): Promise
   }
 }
 
+/**
+ * Ustadhji makes a member an আমল-অ্যাডমিন (or takes it back): they stay a member, but can also see every
+ * member's Amalnama (not hidden ones), write reviews / comments and get a notification on each submission.
+ * No system powers — users, roles, passwords, cycles, amal items, notices and settings stay Ustadhji-only.
+ */
+export async function setAmalAdmin(userId: string, allowed: boolean): Promise<UserActionResult> {
+  await requireAdmin();
+  const id = objectId.safeParse(userId);
+  if (!id.success) return { success: false, message: "ব্যবহারকারী ID সঠিক নয়।" };
+  try {
+    const user = await prisma.user.findUnique({ where: { id: id.data }, select: { role: true, name: true } });
+    if (!user) return { success: false, message: "ব্যবহারকারী পাওয়া যায়নি।" };
+    if (isStaffRole(user.role)) return { success: false, message: "উস্তাদজির কাছে এই ক্ষমতা সবসময়ই আছে।" };
+    await prisma.user.update({ where: { id: id.data }, data: { amalAdmin: Boolean(allowed) } });
+    refreshUsers();
+    return { success: true, message: allowed ? `${user.name} এখন অ্যাডমিন — সব সদস্যের আমলনামা দেখতে ও মতামত দিতে পারবেন।` : `${user.name} এর অ্যাডমিন ক্ষমতা সরানো হয়েছে।` };
+  } catch (error) {
+    return { success: false, message: messageFromError(error) };
+  }
+}
+
 /** Admin sets a new password; the user is signed out of every device. */
 export async function resetManagedUserPassword(formData: FormData): Promise<UserActionResult> {
   await requireAdmin();

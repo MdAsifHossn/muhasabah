@@ -9,7 +9,7 @@ import {
   getThreadMessages,
   markThreadRead,
 } from "@/lib/messages";
-import { requireUstadhOrAdmin } from "@/lib/permissions";
+import { requireReviewer } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "সদস্যদের বার্তা" };
@@ -19,22 +19,23 @@ export default async function UstadInboxPage({
 }: {
   searchParams: Promise<{ member?: string }>;
 }) {
-  const session = await requireUstadhOrAdmin();
+  // Ustadhji, or an আমল-অ্যাডমিন (who may message every other member; own thread stays at /dashboard/messages).
+  const session = await requireReviewer();
   const params = await searchParams;
   const selectedId =
     params.member && /^[a-f\d]{24}$/i.test(params.member)
       ? params.member
       : null;
   const [threads, members] = await Promise.all([
-    getInboxThreads(),
+    getInboxThreads().then((list) => list.filter((thread) => thread.memberId !== session.user.id)),
     prisma.user.findMany({
-      where: { isActive: true, role: "MEMBER" },
+      where: { isActive: true, role: "MEMBER", id: { not: session.user.id } },
       orderBy: { name: "asc" },
       select: { id: true, name: true, gender: true },
     }),
   ]);
   const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
-  const selectedMember = selectedId
+  const selectedMember = selectedId && selectedId !== session.user.id
     ? await prisma.user.findUnique({
         where: { id: selectedId },
         select: { id: true, name: true, gender: true, isActive: true },
@@ -42,7 +43,7 @@ export default async function UstadInboxPage({
     : null;
   const selectedMessages = selectedMember
     ? await (async () => {
-        const viewer = { id: session.user.id, role: session.user.role };
+        const viewer = { id: session.user.id, role: session.user.role, amalAdmin: session.user.amalAdmin };
         await markThreadRead(selectedMember.id, viewer);
         return getThreadMessages(selectedMember.id, viewer);
       })()

@@ -25,6 +25,7 @@ export function UserMenu({
   email,
   roleLabel,
   isStaff,
+  amalAdmin = false,
   site = false,
   hideAmalnama = false,
 }: {
@@ -32,6 +33,8 @@ export function UserMenu({
   email: string;
   roleLabel: string;
   isStaff: boolean;
+  /** A member Ustadhji made an আমল-অ্যাডমিন: gets a shortcut to the অ্যাডমিন প্যানেল. */
+  amalAdmin?: boolean;
   /** On public pages (landing, calendar) also offer the way into the app and the reading pages. */
   site?: boolean;
   hideAmalnama?: boolean;
@@ -183,6 +186,13 @@ export function UserMenu({
             {isStaff ? <UsersRound /> : <MessagesSquare />} {isStaff ? "সদস্যদের বার্তা" : "উস্তাদজিকে বার্তা"}
           </Link>
         </DropdownMenuItem>
+        {amalAdmin && !isStaff ? (
+          <DropdownMenuItem asChild className="h-10 rounded-lg">
+            <Link href="/dashboard/ustad">
+              <UsersRound /> অ্যাডমিন প্যানেল
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" className="h-10 rounded-lg" disabled={signingOut} onSelect={signOut}>
           <LogOut /> {signingOut ? "বের হচ্ছে…" : "লগআউট"}

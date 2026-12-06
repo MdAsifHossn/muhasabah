@@ -1,13 +1,13 @@
 "use server";
 
-import { AmalAudience, AmalCategory, AmalInputType, Weekday } from "@prisma/client";
+import { AmalAudience, AmalCategory, AmalInputType, Role, Weekday } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { syncAmalCatalog } from "../../../prisma/amal-catalog";
 import { actionError } from "@/lib/action-error";
 import { getStorageCycle } from "@/lib/cycles";
-import { isAdminRole, requireAdmin, requireUstadhOrAdmin } from "@/lib/permissions";
+import { isAdminRole, requireAdmin, requireReviewer, requireUstadhOrAdmin } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
@@ -149,16 +149,17 @@ export async function resyncAmalCatalog() {
   return result;
 }
 
-/** Cycle review — written by an Ustadh or an Admin, optionally shown to the member. */
+/** Cycle review — written by an Ustadh or an আমল-অ্যাডমিন, optionally shown to the member. */
 export async function saveReview(formData: FormData) {
-  const session = await requireUstadhOrAdmin();
+  const session = await requireReviewer();
   const parsed = z
     .object({ memberId: objectId, cycleId: objectId.optional(), comment: z.string().trim().min(3, "রিভিউ অন্তত ৩ অক্ষর").max(3000), isVisibleToMember: z.boolean() })
     .safeParse({ memberId: formData.get("memberId"), cycleId: formData.get("cycleId") || undefined, comment: formData.get("comment"), isVisibleToMember: checkbox(formData, "isVisibleToMember") });
   if (!parsed.success) throw actionError(400, parsed.error.issues[0]?.message ?? "রিভিউ তথ্য সঠিক নয়।");
-  const member = await prisma.user.findUnique({ where: { id: parsed.data.memberId }, select: { id: true, hideAmalnama: true } });
+  const member = await prisma.user.findUnique({ where: { id: parsed.data.memberId }, select: { id: true, hideAmalnama: true, role: true } });
   if (!member) throw actionError(404, "সদস্য পাওয়া যায়নি।");
   if (member.hideAmalnama) throw actionError(403, "সদস্যটি তার আমলনামা লুকিয়ে রেখেছেন — রিভিউ দেওয়া যাচ্ছে না।");
+  if (member.role !== Role.MEMBER || member.id === session.user.id) throw actionError(403, "শুধু অন্য সদস্যদের রিভিউ দেওয়া যায়।");
   const data = { comment: parsed.data.comment, isVisibleToMember: parsed.data.isVisibleToMember };
   // No more cycles to choose: a reviewer keeps one running review per member (the latest one is edited).
   const existing = await prisma.ustadhReview.findFirst({
@@ -174,9 +175,9 @@ export async function saveReview(formData: FormData) {
   refreshDashboard();
 }
 
-/** Reviewer (or Admin) deletes a review. */
+/** Reviewer (or Ustadhji) deletes a review. */
 export async function deleteReview(reviewId: string) {
-  const session = await requireUstadhOrAdmin();
+  const session = await requireReviewer();
   if (!objectId.safeParse(reviewId).success) throw actionError(400, "রিভিউ ID সঠিক নয়।");
   const review = await prisma.ustadhReview.findUnique({ where: { id: reviewId }, select: { reviewerId: true } });
   if (!review) throw actionError(404, "রিভিউ পাওয়া যায়নি।");

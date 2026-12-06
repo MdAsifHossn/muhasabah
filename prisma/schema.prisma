@@ -106,6 +106,10 @@ model User {
   hideAmalnama  Boolean  @default(false)
   /// Ustadhji can let a member create groups and add people to them (null / false = cannot).
   groupCreator  Boolean? @default(false)
+  /// Ustadhji can make a member an "admin" (null / false = no): still a MEMBER who fills their own
+  /// Amalnama, but may also see every member's Amalnama (hideAmalnama is respected), write reviews /
+  /// comments, and is notified when a member submits. No system powers (users, items, notices, settings).
+  amalAdmin     Boolean? @default(false)
   joinedAt      DateTime @default(now())
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

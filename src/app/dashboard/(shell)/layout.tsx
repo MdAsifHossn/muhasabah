@@ -11,7 +11,7 @@ import { UserMenu } from "@/components/layout/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { roleLabels } from "@/lib/constants";
 import { formatBanglaDate, formatHijriDate } from "@/lib/dates";
-import { isStaffRole, requireUser } from "@/lib/permissions";
+import { isAmalAdmin, isStaffRole, requireUser } from "@/lib/permissions";
 
 function Avatar({ name, className = "size-9 text-sm" }: { name: string; className?: string }) {
   return (
@@ -26,6 +26,8 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   const role = session.user.role as Role;
   const today = new Date();
   const roleLabel = roleLabels[role];
+  // A member Ustadhji switched to আমল-অ্যাডমিন (also read by the Android app from these props).
+  const amalAdmin = isAmalAdmin(session.user);
 
   return (
     <div className="min-h-dvh">
@@ -42,7 +44,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           <Brand href="/dashboard" />
         </div>
         <div className="no-scrollbar mt-6 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
-          <DashboardNav role={role} />
+          <DashboardNav role={role} amalAdmin={amalAdmin} />
         </div>
         <div className="shrink-0 space-y-1 border-t border-hairline p-3">
           <div className="flex items-center gap-3 rounded-xl bg-surface-sunken px-3 py-2.5">
@@ -77,6 +79,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
               email={session.user.email}
               roleLabel={roleLabel}
               isStaff={isStaffRole(role)}
+              amalAdmin={amalAdmin}
               hideAmalnama={session.user.hideAmalnama}
             />
           </div>
@@ -87,7 +90,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
         <div className="mx-auto w-full max-w-6xl">{children}</div>
       </main>
 
-      <MobileBottomNav role={role} name={session.user.name} roleLabel={roleLabel} />
+      <MobileBottomNav role={role} amalAdmin={amalAdmin} name={session.user.name} roleLabel={roleLabel} />
       <PushAutoEnable />
     </div>
   );

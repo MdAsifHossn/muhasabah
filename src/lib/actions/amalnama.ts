@@ -9,9 +9,9 @@ import { getAmalCommentClient } from "@/components/amalnama/comment-db";
 import { actionError } from "@/lib/action-error";
 import { applicableItems } from "@/lib/amal-rules";
 import { findEntryForDay, getStorageCycle } from "@/lib/cycles";
-import { bangladeshDateKey, getBangladeshToday, getBangladeshWeekday, startOfBangladeshDay } from "@/lib/dates";
-import { notifyStreakMilestone } from "@/lib/notifications";
-import { isStaffRole, requireUser } from "@/lib/permissions";
+import { bangladeshDateKey, formatBanglaDate, getBangladeshToday, getBangladeshWeekday, startOfBangladeshDay } from "@/lib/dates";
+import { notifyAmalnamaSubmitted, notifyStreakMilestone } from "@/lib/notifications";
+import { canReview, isStaffRole, requireUser } from "@/lib/permissions";
 import { loadPrayerStreak } from "@/lib/streaks";
 import { prisma } from "@/lib/prisma";
 import { calculateAmalItemScore, calculateCompletionPercentage, calculateDailyMaximum } from "@/lib/scoring";
@@ -113,9 +113,11 @@ export async function saveDailyAmalnama(formData: FormData) {
     await prisma.dailyAmalEntry.create({ data: { userId: targetUserId, cycleId: cycle.id, date, isPeriodDay: false, ...data } });
   }
 
-  // Tell Ustadhji when a member's takbir-e-ula / awwal-waqt streak reaches 40, 80, 120 … days.
-  // (Saving or skipping the amalnama itself never notifies anyone.)
+  // Tell Ustadhji when a member's takbir-e-ula / awwal-waqt streak reaches 40, 80, 120 … days,
+  // and Ustadhji + আমল-অ্যাডমিনদের when a day is submitted for the first time (a hidden amalnama never notifies).
   if (isSelf && viewer.role === "MEMBER" && !viewer.hideAmalnama) {
+    const firstSubmit = status === DailyEntryStatus.SUBMITTED && existing?.status !== DailyEntryStatus.SUBMITTED && existing?.status !== DailyEntryStatus.LOCKED;
+    if (firstSubmit) await notifyAmalnamaSubmitted({ memberId: targetUserId, memberName: session.user.name, dateKey: bangladeshDateKey(date), dateLabel: formatBanglaDate(date), percent: completionPercentage });
     try {
       const streak = await loadPrayerStreak({ id: targetUserId, gender: viewer.gender, joinedAt: viewer.joinedAt });
       if (streak) await notifyStreakMilestone({ memberId: targetUserId, memberName: session.user.name, streak: streak.current, label: streak.label });
@@ -183,16 +185,18 @@ export async function deleteDailyAmalnama(entryId: string) {
 
 const commentSchema = z.object({ memberId: z.string().regex(/^[a-f\d]{24}$/i), comment: z.string().trim().min(2).max(1000) });
 
-/** Ustadh/Admin feedback on a member's Amalnama. Members can read, never write. */
+/** Ustadh / আমল-অ্যাডমিন feedback on a member's Amalnama. Other members can read, never write. */
 export async function addAmalComment(formData: FormData) {
   const session = await requireUser();
-  if (!isStaffRole(session.user.role)) throw actionError(403, "শুধুমাত্র অ্যাডমিন ও উস্তাদজি মন্তব্য রাখতে পারবেন।");
+  if (!canReview(session.user)) throw actionError(403, "শুধুমাত্র অ্যাডমিন ও উস্তাদজি মন্তব্য রাখতে পারবেন।");
   const parsed = commentSchema.safeParse({ memberId: formData.get("memberId"), comment: formData.get("comment") });
   if (!parsed.success) throw actionError(400, "মন্তব্যটি সঠিক নয়। অন্তত ২ অক্ষর লিখুন।");
 
-  const member = await prisma.user.findUnique({ where: { id: parsed.data.memberId }, select: { id: true, hideAmalnama: true } });
+  const member = await prisma.user.findUnique({ where: { id: parsed.data.memberId }, select: { id: true, hideAmalnama: true, role: true } });
   if (!member) throw actionError(404, "সদস্যটি পাওয়া যায়নি।");
   if (member.hideAmalnama) throw actionError(403, "সদস্যটি তার আমলনামা লুকিয়ে রেখেছেন — মন্তব্য রাখা যাচ্ছে না।");
+  // An আমল-অ্যাডমিন comments only on other members (never on themself or Ustadhji).
+  if (!isStaffRole(session.user.role) && (member.id === session.user.id || member.role !== "MEMBER")) throw actionError(403, "শুধু অন্য সদস্যদের আমলনামায় মন্তব্য রাখা যায়।");
 
   const client = getAmalCommentClient();
   await client.amalComment.create({ data: { memberId: member.id, authorId: session.user.id, comment: parsed.data.comment } });
