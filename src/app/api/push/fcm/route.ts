@@ -20,7 +20,11 @@ export async function POST(request: Request) {
   const parsed = registerSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad request" }, { status: 400 });
   const { token, platform } = parsed.data;
-  await prisma.fcmToken.upsert({ where: { token }, create: { token, platform, userId }, update: { userId, platform } });
+  try {
+    await prisma.fcmToken.upsert({ where: { token }, create: { token, platform, userId }, update: { userId, platform } });
+  } catch {
+    return Response.json({ error: "unavailable" }, { status: 503 });
+  }
   return Response.json({ ok: true });
 }
 
@@ -30,6 +34,10 @@ export async function DELETE(request: Request) {
   if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
   const parsed = tokenSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad request" }, { status: 400 });
-  await prisma.fcmToken.deleteMany({ where: { token: parsed.data.token, userId } });
+  try {
+    await prisma.fcmToken.deleteMany({ where: { token: parsed.data.token, userId } });
+  } catch {
+    return Response.json({ error: "unavailable" }, { status: 503 });
+  }
   return Response.json({ ok: true });
 }
