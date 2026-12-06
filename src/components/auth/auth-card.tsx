@@ -170,7 +170,7 @@ export function AuthCard({ initialMode = "login" }: { initialMode?: Mode }) {
               id="login-email"
               name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               inputMode="email"
               required
               placeholder="name@example.com"

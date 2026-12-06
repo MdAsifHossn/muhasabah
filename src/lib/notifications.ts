@@ -1,6 +1,6 @@
 import { AmalAudience, Gender, Role } from "@prisma/client";
 
-import { pushToUsers } from "@/lib/push";
+import { fcmToUsers, type FcmKind } from "@/lib/fcm";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -15,14 +15,16 @@ import { prisma } from "@/lib/prisma";
  * Every helper is best-effort: a failed notification must never break the
  * action (sending a message, posting a notice, saving an amalnama) it hangs off.
  */
-export type NotificationKind = "MESSAGE" | "NOTICE" | "STREAK" | "SUBMIT";
+export type NotificationKind = "MESSAGE" | "NOTICE" | "STREAK" | "SUBMIT" | "REVIEW";
 
 type Draft = { kind: NotificationKind; title: string; body: string; href: string };
+/** Group chat shows as MESSAGE in the bell but is its own kind for the app. */
+type Extra = { pushKind?: FcmKind };
 
 /** One streak notification per this many days. */
 export const STREAK_MILESTONE_EVERY = 40;
 
-async function upsertFor(userIds: string[], draft: Draft, keyOf: (userId: string) => string) {
+async function upsertFor(userIds: string[], draft: Draft, keyOf: (userId: string) => string, extra: Extra = {}) {
   await Promise.allSettled(
     userIds.map((userId) => {
       const dedupeKey = keyOf(userId);
@@ -34,8 +36,8 @@ async function upsertFor(userIds: string[], draft: Draft, keyOf: (userId: string
       });
     }),
   );
-  // Phones get the same thing as a push (only devices that turned it on).
-  void pushToUsers(userIds, { title: draft.title, body: draft.body, url: draft.href, tag: keyOf(userIds[0] ?? "") });
+  // App devices get the same thing as a push (prayer reminders are NOT sent from here: the app schedules those itself).
+  void fcmToUsers(userIds, { title: draft.title, body: draft.body, url: draft.href, kind: extra.pushKind ?? draft.kind });
 }
 
 const preview = (text: string, max = 90) => (text.length > max ? `${text.slice(0, max).trimEnd()}…` : text);
@@ -114,7 +116,7 @@ export async function notifyAmalnamaSubmitted(input: { memberId: string; memberN
 export async function notifyGroupMessage(input: { groupId: string; groupName: string; senderId: string; senderName: string; memberIds: string[]; body: string }) {
   try {
     const recipients = input.memberIds.filter((id) => id !== input.senderId);
-    await upsertFor(recipients, { kind: "MESSAGE", title: `${input.groupName} — ${input.senderName}`, body: preview(input.body), href: `/dashboard/groups?group=${input.groupId}` }, () => `group:${input.groupId}`);
+    await upsertFor(recipients, { kind: "MESSAGE", title: `${input.groupName} — ${input.senderName}`, body: preview(input.body), href: `/dashboard/groups?group=${input.groupId}` }, () => `group:${input.groupId}`, { pushKind: "GROUP" });
   } catch (error) {
     console.error("notifyGroupMessage failed", error);
   }
@@ -123,8 +125,17 @@ export async function notifyGroupMessage(input: { groupId: string; groupName: st
 export async function notifyGroupAdded(input: { groupId: string; groupName: string; byName: string; userIds: string[] }) {
   if (!input.userIds.length) return;
   try {
-    await upsertFor(input.userIds, { kind: "MESSAGE", title: "নতুন গ্রুপে যোগ হয়েছেন", body: `${input.byName} আপনাকে "${input.groupName}" গ্রুপে যোগ করেছেন`, href: `/dashboard/groups?group=${input.groupId}` }, () => `group:${input.groupId}`);
+    await upsertFor(input.userIds, { kind: "MESSAGE", title: "নতুন গ্রুপে যোগ হয়েছেন", body: `${input.byName} আপনাকে "${input.groupName}" গ্রুপে যোগ করেছেন`, href: `/dashboard/groups?group=${input.groupId}` }, () => `group:${input.groupId}`, { pushKind: "GROUP" });
   } catch (error) {
     console.error("notifyGroupAdded failed", error);
+  }
+}
+
+/** A review written for a member (only when it is shown to them). */
+export async function notifyReview(input: { memberId: string; reviewerId: string; reviewerName: string; comment: string }) {
+  try {
+    await upsertFor([input.memberId], { kind: "REVIEW", title: `${input.reviewerName} আপনার জন্য মতামত লিখেছেন`, body: preview(input.comment), href: "/dashboard/reviews" }, () => `review:${input.reviewerId}`);
+  } catch (error) {
+    console.error("notifyReview failed", error);
   }
 }

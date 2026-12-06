@@ -69,7 +69,7 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <div className="min-w-0">
             <p className="text-xs text-on-hero-muted sm:text-sm">{greeting()} • {formatHijriDate(today)}</p>
-            <h1 className="mt-0.5 truncate text-xl font-bold leading-tight sm:text-2xl">আসসালামু আলাইকুম, {session.user.name}</h1>
+            <h1 className="mt-0.5 truncate text-xl font-bold leading-tight sm:text-2xl">{session.user.name}</h1>
           </div>
           <p className="text-xs text-on-hero-muted sm:text-sm">
             {formatBanglaDate(today)}

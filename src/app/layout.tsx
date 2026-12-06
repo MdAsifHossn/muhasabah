@@ -4,8 +4,7 @@ import { Inter, Noto_Naskh_Arabic, Noto_Sans_Bengali, Noto_Serif_Bengali, Schehe
 import "./globals.css";
 
 import { PrayerReminder } from "@/components/prayer/prayer-reminder";
-import { PwaInstall } from "@/components/pwa/pwa-install";
-import { PwaProvider } from "@/components/pwa/pwa-provider";
+import { SwCleanup } from "@/components/pwa/sw-cleanup";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -21,22 +20,6 @@ const naskh = Noto_Naskh_Arabic({ subsets: ["arabic", "latin"], variable: "--fon
 const scheherazade = Scheherazade_New({ subsets: ["arabic", "latin"], weight: ["400", "700"], variable: "--font-scheherazade", display: "swap", preload: false });
 const FONT_VARIABLES = [inter, bengali, bengaliSerif, naskh, scheherazade].map((font) => font.variable).join(" ");
 
-/**
- * `beforeinstallprompt` fires once per page load, often before React mounts.
- * Keep it on `window.__muhasabahInstallPrompt` and re-broadcast it, so the
- * install banner can pick it up whenever it mounts (see PwaInstall).
- */
-const EARLY_INSTALL_CAPTURE = `
-window.addEventListener("beforeinstallprompt", function (e) {
-  e.preventDefault();
-  window.__muhasabahInstallPrompt = e;
-  window.dispatchEvent(new CustomEvent("muhasabah:installprompt", { detail: e }));
-});
-window.addEventListener("appinstalled", function () {
-  window.__muhasabahInstallPrompt = null;
-  window.dispatchEvent(new CustomEvent("muhasabah:appinstalled"));
-});`;
-
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   openGraph: { type: "website", locale: "bn_BD", siteName: "মুহাসাবাহ", title: "মুহাসাবাহ — আমল, কুরআন ও হাদীস", description: "প্রতিদিনের আমলনামা, আল-কুরআন, হাদীস ও উস্তাদের তত্ত্বাবধানে আত্মপর্যালোচনা।" },
@@ -44,7 +27,6 @@ export const metadata: Metadata = {
   description: "প্রতিদিনের আমলনামা, আল-কুরআন, হাদীস ও উস্তাদের তত্ত্বাবধানে আত্মপর্যালোচনা।",
   applicationName: "মুহাসাবাহ",
   keywords: ["মুহাসাবাহ", "আমলনামা", "কুরআন", "হাদীস", "ইসলাম"],
-  appleWebApp: { capable: true, title: "মুহাসাবাহ", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
   icons: {
     icon: [
@@ -81,15 +63,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <noscript>
           <style>{".fx-pending [data-reveal]{opacity:1!important;transform:none!important}"}</style>
         </noscript>
-        {/* Catch the browser's one-shot install signal before React hydrates — on slow phones it fires first and was lost. */}
-        <script dangerouslySetInnerHTML={{ __html: EARLY_INSTALL_CAPTURE }} />
       </head>
       <body className="antialiased" suppressHydrationWarning>
         <ThemeProvider siteTheme={theme}>
           <PageFx id={background} />
           <TooltipProvider delayDuration={300}>
-            <PwaProvider>{children}</PwaProvider>
-            <PwaInstall />
+            {children}
+            <SwCleanup />
             <PrayerReminder />
             <Toaster position="top-center" richColors />
           </TooltipProvider>

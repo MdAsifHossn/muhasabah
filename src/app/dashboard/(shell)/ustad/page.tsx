@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/design/page-header";
 import { StatTile } from "@/components/design/stat-tile";
 import { MemberBoard, type BoardMember } from "@/components/ustad/member-board";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loadPrayerStreaks } from "@/lib/streaks";
 import { bangladeshDateKey, formatBanglaDate, getBangladeshToday, startOfBangladeshDay } from "@/lib/dates";
 import { isStaffRole, requireReviewer } from "@/lib/permissions";
@@ -43,7 +44,7 @@ export default async function UstadDashboardPage() {
   const header = (
     <PageHeader
       eyebrow={staff ? "উস্তাদ প্যানেল" : "অ্যাডমিন প্যানেল"}
-      title={`আসসালামু আলাইকুম, ${session.user.name}`}
+      title={session.user.name}
       description={`${formatBanglaDate(today)} — সদস্যদের আজকের আমলনামা, যাদের মনোযোগ দরকার এবং সাম্প্রতিক জমা এক নজরে।`}
     />
   );
@@ -128,57 +129,46 @@ export default async function UstadDashboardPage() {
     <div className="space-y-5 sm:space-y-6">
       {header}
 
-      <section className="hero-surface overflow-hidden rounded-card p-5 shadow-raised sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-on-hero-muted">প্রতিদিনের আমলনামা</p>
-            <h2 className="mt-1 text-xl font-bold sm:text-2xl">আজকের জমার অবস্থা</h2>
-            <p className="mt-1 text-sm text-on-hero-muted">{formatBanglaDate(today)}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-4xl font-bold tabular-nums text-marble-300">
-              {submittedToday.length.toLocaleString("bn-BD")}
-              <span className="text-xl text-on-hero-muted">/{visible.length.toLocaleString("bn-BD")}</span>
-            </p>
-            <p className="text-xs text-on-hero-muted">আজ জমা দিয়েছেন</p>
-          </div>
-        </div>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15">
-          <div className="h-full rounded-full bg-marble-300" style={{ width: `${submittedShare}%` }} />
-        </div>
-      </section>
+      <Tabs defaultValue="members" className="gap-4">
+        <TabsList className="w-full sm:w-fit">
+          <TabsTrigger value="members">সদস্যরা</TabsTrigger>
+          <TabsTrigger value="summary">সারসংক্ষেপ</TabsTrigger>
+          <TabsTrigger value="tools">টুলস</TabsTrigger>
+        </TabsList>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatTile label="সদস্য" value={members.length.toLocaleString("bn-BD")} note={`ভাই ${brothers.toLocaleString("bn-BD")} • বোন ${sisters.toLocaleString("bn-BD")}`} icon={UsersRound} />
-        <StatTile label="আজকের গড়" value={`${todayAverage.toLocaleString("bn-BD")}%`} note="যারা জমা দিয়েছেন" icon={Gauge} progress={todayAverage} />
-        <StatTile label="৭ দিনের গড়" value={`${weekAverage.toLocaleString("bn-BD")}%`} note="না জমা দেওয়া দিন ০% ধরে" icon={CalendarCheck2} tone="gold" />
-        <StatTile label="মনোযোগ দরকার" value={attention.length.toLocaleString("bn-BD")} note="৩ দিন জমা নেই বা গড় ৪০%-এর নিচে" icon={AlertTriangle} tone="danger" />
-      </div>
-
-      <nav aria-label="দ্রুত কাজ" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {[
-          { href: "/dashboard/amalnama/grid?days=7", label: "সদস্যদের আমলনামা", icon: ClipboardList },
-          { href: "/dashboard/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
-          { href: "/dashboard/ustad/reviews", label: "রিভিউ লিখুন", icon: MessageCircleHeart },
-          { href: "/dashboard/ustad/notices", label: "নোটিশ দিন", icon: Megaphone, staffOnly: true },
-          { href: "/dashboard/amal-items", label: "আমল আইটেম", icon: ListChecks, staffOnly: true },
-        ].filter((item) => staff || !item.staffOnly).map((item) => (
-          <Link key={item.href} href={item.href} className="surface flex items-center gap-2.5 rounded-card p-3 text-sm font-semibold text-foreground transition hover:border-hairline-strong active:scale-[0.98]">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
-              <item.icon className="size-[18px]" />
-            </span>
-            <span className="leading-5">{item.label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <section className="min-w-0 space-y-3">
-          <h2 className="px-1 text-lg font-bold text-foreground">সদস্যদের অবস্থা</h2>
+        <TabsContent value="members" className="space-y-3">
           {members.length ? <MemberBoard members={board} /> : <EmptyState icon={UsersRound} title="এখনও কোনো সদস্য নেই" description="সদস্যরা নিবন্ধন করলে এখানে দেখা যাবে।" />}
+        </TabsContent>
+
+        <TabsContent value="summary" className="space-y-5">
+        <section className="hero-surface overflow-hidden rounded-card p-5 shadow-raised sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold text-on-hero-muted">প্রতিদিনের আমলনামা</p>
+              <h2 className="mt-1 text-xl font-bold sm:text-2xl">আজকের জমার অবস্থা</h2>
+              <p className="mt-1 text-sm text-on-hero-muted">{formatBanglaDate(today)}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-4xl font-bold tabular-nums text-marble-300">
+                {submittedToday.length.toLocaleString("bn-BD")}
+                <span className="text-xl text-on-hero-muted">/{visible.length.toLocaleString("bn-BD")}</span>
+              </p>
+              <p className="text-xs text-on-hero-muted">আজ জমা দিয়েছেন</p>
+            </div>
+          </div>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full rounded-full bg-marble-300" style={{ width: `${submittedShare}%` }} />
+          </div>
         </section>
 
-        <aside className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <StatTile label="সদস্য" value={members.length.toLocaleString("bn-BD")} note={`ভাই ${brothers.toLocaleString("bn-BD")} • বোন ${sisters.toLocaleString("bn-BD")}`} icon={UsersRound} />
+          <StatTile label="আজকের গড়" value={`${todayAverage.toLocaleString("bn-BD")}%`} note="যারা জমা দিয়েছেন" icon={Gauge} progress={todayAverage} />
+          <StatTile label="৭ দিনের গড়" value={`${weekAverage.toLocaleString("bn-BD")}%`} note="না জমা দেওয়া দিন ০% ধরে" icon={CalendarCheck2} tone="gold" />
+          <StatTile label="মনোযোগ দরকার" value={attention.length.toLocaleString("bn-BD")} note="৩ দিন জমা নেই বা গড় ৪০%-এর নিচে" icon={AlertTriangle} tone="danger" />
+        </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
           <section className="surface rounded-card p-4">
             <h2 className="flex items-center gap-2 font-bold text-foreground">
               <Flame className="size-4 text-gold" /> সেরা ধারাবাহিকতা
@@ -252,8 +242,29 @@ export default async function UstadDashboardPage() {
               </ul>
             )}
           </section>
-        </aside>
-      </div>
+        </div>
+        </TabsContent>
+
+        <TabsContent value="tools">
+        <nav aria-label="দ্রুত কাজ" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { href: "/dashboard/amalnama/grid?days=7", label: "সদস্যদের আমলনামা", icon: ClipboardList },
+            { href: "/dashboard/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
+            { href: "/dashboard/ustad/reviews", label: "রিভিউ লিখুন", icon: MessageCircleHeart },
+            { href: "/dashboard/ustad/notices", label: "নোটিশ দিন", icon: Megaphone, staffOnly: true },
+            { href: "/dashboard/amal-items", label: "আমল আইটেম", icon: ListChecks, staffOnly: true },
+          ].filter((item) => staff || !item.staffOnly).map((item) => (
+            <Link key={item.href} href={item.href} className="surface flex items-center gap-2.5 rounded-card p-3 text-sm font-semibold text-foreground transition hover:border-hairline-strong active:scale-[0.98]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
+                <item.icon className="size-[18px]" />
+              </span>
+              <span className="leading-5">{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+          </TabsContent>
+      </Tabs>
     </div>
   );
 }

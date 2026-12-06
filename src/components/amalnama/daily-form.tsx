@@ -147,7 +147,10 @@ export function DailyForm({
   dateKey?: string;
 }) {
   const router = useRouter();
-  const [values, setValues] = useState<Record<string, Value>>(() => Object.fromEntries(items.map((item) => [item.id, item.initial])));
+  // What the user changed since opening the form. Toggling ওজর swaps the item list but must keep these edits;
+  // items the user has not touched fall back to the saved answer.
+  const [edited, setValues] = useState<Record<string, Value>>({});
+  const values = useMemo<Record<string, Value>>(() => ({ ...Object.fromEntries(items.map((item) => [item.id, item.initial])), ...edited }), [items, edited]);
   const [note, setNote] = useState(personalNote);
   const [dirty, setDirty] = useState(false);
   const [pendingIntent, setPendingIntent] = useState<"draft" | "submit" | null>(null);
@@ -527,7 +530,7 @@ function AmalRow({
             className={cn("inline-flex h-12 shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold shadow-sm transition active:scale-95 disabled:shadow-none", reached ? cn("bg-transparent ring-1 ring-current", accent.text) : cn("text-white hover:brightness-110", accent.bar))}
           >
             {reached ? <CheckCheck className="size-4" /> : <Target className="size-4" />}
-            {reached ? "লক্ষ্য পূরণ" : `লক্ষ্য ${toBn(target)}`}
+            {reached ? "লক্ষ্য পূরণ হয়েছে" : `লক্ষ্য ${toBn(target)} পূরণ`}
           </button>
         ) : null}
       </div>

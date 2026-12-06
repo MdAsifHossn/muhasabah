@@ -1,6 +1,6 @@
 "use client";
 
-import { BookMarked, BookOpenCheck, CalendarDays, ChevronDown, ClipboardCheck, Eye, EyeOff, Globe, KeyRound, LayoutDashboard, Library, LogOut, MessagesSquare, Palette, ScrollText, Sparkles, UserRound, UsersRound } from "lucide-react";
+import { BookMarked, BookOpenCheck, CalendarDays, ChevronDown, ClipboardCheck, Eye, EyeOff, Globe, LayoutDashboard, Library, LogOut, MessagesSquare, Palette, ScrollText, Sparkles, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -142,17 +142,12 @@ export function UserMenu({
         ) : null}
         <DropdownMenuItem asChild className="h-10 rounded-lg">
           <Link href="/dashboard/profile">
-            <UserRound /> প্রোফাইল ও সেটিংস
+            <UserRound /> প্রোফাইল ও নিরাপত্তা
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="h-10 rounded-lg">
           <Link href="/dashboard/settings">
             <Palette /> সেটিংস ও থিম
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="h-10 rounded-lg">
-          <Link href="/dashboard/profile#password">
-            <KeyRound /> পাসওয়ার্ড পরিবর্তন
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -165,7 +160,7 @@ export function UserMenu({
         >
           <span className="flex items-center gap-2">
             {hidden ? <EyeOff className="size-4 text-warning" /> : <Eye className="size-4" />}
-            <span className="text-sm">আমলনামা গোপন</span>
+            <span className="text-sm">আমলনামা গোপন রাখুন</span>
           </span>
           <span
             className={cn(

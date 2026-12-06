@@ -1,13 +1,11 @@
 import { Gender, Role } from "@prisma/client";
-import { CalendarDays, KeyRound, Mail, Palette, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarDays, KeyRound, Mail, UserRound } from "lucide-react";
 
-import { AmalPrivacyToggle } from "@/components/amalnama/privacy-toggle";
 import { ToastForm } from "@/components/dashboard/toast-form";
 import { CardSection } from "@/components/design/card-section";
 import { PageHeader } from "@/components/design/page-header";
 import { ChangeEmailForm } from "@/components/profile/change-email-form";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +20,7 @@ export default async function ProfilePage() {
   const session = await requireUser();
   const viewer = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, email: true, gender: true, hideAmalnama: true, joinedAt: true, role: true },
+    select: { name: true, email: true, gender: true, joinedAt: true, role: true },
   });
   const gender = viewer?.gender ?? Gender.OTHER;
   const role = (viewer?.role ?? session.user.role) as Role;
@@ -30,7 +28,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader eyebrow="অ্যাকাউন্ট" title="প্রোফাইল ও নিরাপত্তা" description="নাম, পাসওয়ার্ড, প্রাইভেসি ও থিম — সব এখানে।" />
+      <PageHeader eyebrow="অ্যাকাউন্ট" title="প্রোফাইল ও নিরাপত্তা" description="নাম, ইমেইল ও পাসওয়ার্ড।" />
 
       <section className="hero-surface overflow-hidden rounded-card p-5 sm:p-6">
         <div className="flex items-center gap-4">
@@ -85,19 +83,6 @@ export default async function ProfilePage() {
         description="পরিবর্তনের পর অন্য সব ডিভাইস থেকে স্বয়ংক্রিয়ভাবে লগআউট হবে।"
       >
         <ChangePasswordForm />
-      </CardSection>
-
-      <CardSection title={<span className="flex items-center gap-2"><ShieldCheck className="size-[18px] text-primary" /> আমলনামা প্রাইভেসি</span>}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm leading-6 text-muted-foreground">
-            চালু করলে উস্তাদজি আপনার আমলনামা দেখতে বা রিভিউ করতে পারবেন না। নিজের আমলনামা আপনি সবসময় দেখতে ও জমা দিতে পারবেন।
-          </p>
-          <AmalPrivacyToggle initialHidden={viewer?.hideAmalnama ?? false} />
-        </div>
-      </CardSection>
-
-      <CardSection title={<span className="flex items-center gap-2"><Palette className="size-[18px] text-primary" /> থিম</span>} description="সাইটের থিম ও হিরো অ্যানিমেশন এখন উস্তাদজি পুরো সাইটের জন্য একসঙ্গে ঠিক করেন।">
-        <Link href="/dashboard/settings" className="inline-flex h-11 items-center gap-2 rounded-xl bg-active px-5 text-sm font-semibold text-on-active shadow-sm">সেটিংস দেখুন</Link>
       </CardSection>
     </div>
   );

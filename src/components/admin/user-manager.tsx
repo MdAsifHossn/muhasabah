@@ -191,19 +191,19 @@ export function UserManager({ users, currentUserId }: { users: ManagedUser[]; cu
               {user.role === Role.MEMBER ? (
                 <label className="mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-surface-sunken px-3 py-2.5 text-sm">
                   <span className="min-w-0">
-                    <span className="block font-semibold">গ্রুপ তৈরির অনুমতি</span>
-                    <span className="block text-xs text-muted-foreground">গ্রুপ খুলতে ও সদস্য যোগ করতে পারবেন</span>
+                    <span className="block font-semibold">অ্যাডমিন ক্ষমতা</span>
+                    <span className="block text-xs text-muted-foreground">সব সদস্যের আমলনামা দেখা, মতামত ও মন্তব্য, জমার নোটিফিকেশন</span>
                   </span>
-                  <Switch checked={user.groupCreator} disabled={isPending || !user.isActive} onCheckedChange={(next) => run(() => setGroupCreator(user.id, next))} aria-label={`${user.name} কে গ্রুপ তৈরির অনুমতি`} />
+                  <Switch checked={user.amalAdmin} disabled={isPending || !user.isActive} onCheckedChange={(next) => run(() => setAmalAdmin(user.id, next))} aria-label={`${user.name} কে অ্যাডমিন ক্ষমতা`} />
                 </label>
               ) : null}
               {user.role === Role.MEMBER ? (
                 <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-surface-sunken px-3 py-2.5 text-sm">
                   <span className="min-w-0">
-                    <span className="block font-semibold">অ্যাডমিন ক্ষমতা</span>
-                    <span className="block text-xs text-muted-foreground">সব সদস্যের আমলনামা দেখা, মতামত ও মন্তব্য, জমার নোটিফিকেশন</span>
+                    <span className="block font-semibold">গ্রুপ তৈরির অনুমতি</span>
+                    <span className="block text-xs text-muted-foreground">গ্রুপ খুলতে ও সদস্য যোগ করতে পারবেন</span>
                   </span>
-                  <Switch checked={user.amalAdmin} disabled={isPending || !user.isActive} onCheckedChange={(next) => run(() => setAmalAdmin(user.id, next))} aria-label={`${user.name} কে অ্যাডমিন ক্ষমতা`} />
+                  <Switch checked={user.groupCreator} disabled={isPending || !user.isActive} onCheckedChange={(next) => run(() => setGroupCreator(user.id, next))} aria-label={`${user.name} কে গ্রুপ তৈরির অনুমতি`} />
                 </label>
               ) : null}
               <div className="mt-3 flex gap-2 border-t border-hairline pt-3">

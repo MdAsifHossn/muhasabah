@@ -52,7 +52,13 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const overall =
     tab === "overall"
       ? calculateLeaderboard(
-          users.map((user) => ({ userId: user.id, name: user.name, entries: user.dailyEntries })),
+          users.map((user) => ({
+            userId: user.id,
+            name: user.name,
+            // Someone who joined 5 days ago is judged over 5 days, not 30.
+            elapsedDays: Math.max(1, Math.round((today.getTime() - startOfBangladeshDay(user.joinedAt).getTime()) / 86400000) + 1),
+            entries: user.dailyEntries,
+          })),
           SUMMARY_WINDOW_DAYS,
         ).filter((row) => row.submittedDays > 0)
       : [];

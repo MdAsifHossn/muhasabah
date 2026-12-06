@@ -7,6 +7,7 @@ import { z } from "zod";
 import { syncAmalCatalog } from "../../../prisma/amal-catalog";
 import { actionError } from "@/lib/action-error";
 import { getStorageCycle } from "@/lib/cycles";
+import { notifyReview } from "@/lib/notifications";
 import { isAdminRole, requireAdmin, requireReviewer, requireUstadhOrAdmin } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
@@ -172,6 +173,7 @@ export async function saveReview(formData: FormData) {
     const cycle = await getStorageCycle(session.user.id);
     await prisma.ustadhReview.create({ data: { ...data, memberId: member.id, cycleId: cycle.id, reviewerId: session.user.id } });
   }
+  if (parsed.data.isVisibleToMember) await notifyReview({ memberId: member.id, reviewerId: session.user.id, reviewerName: session.user.name, comment: parsed.data.comment });
   refreshDashboard();
 }
 

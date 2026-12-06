@@ -151,7 +151,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
           {reviewerView ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">অ্যাডমিন মোড: এই সদস্যের আমলনামা শুধু দেখা যাবে — মতামত দিতে গ্রিড বা রিভিউ পাতায় যান।</p> : null}
           {locked && !reviewerView ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">এই দিনের আমলনামা লক করা — শুধু দেখা যাবে।</p> : null}
           <DailyForm
-            key={`${day}-${entry?.updatedAt?.getTime() ?? 0}-${isPeriodDay}`}
+            key={`${day}-${targetUserId}-${dateKey ?? ""}`}
             day={dateKey ? "today" : day}
             items={formItems}
             personalNote={entry?.personalNote ?? ""}

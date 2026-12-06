@@ -5,6 +5,7 @@ import { CalendarDays, MessageSquareText, NotebookPen } from "lucide-react";
 import Link from "next/link";
 
 import { CommentDeleteButton, CommentForm } from "@/components/amalnama/comment-form";
+import { GridMonthPicker, PrintGridButton } from "@/components/amalnama/grid-month-picker";
 import { DailyEntryActions } from "@/components/amalnama/daily-entry-actions";
 import { toBn } from "@/components/amalnama/report-data";
 import { weekdayLabels } from "@/lib/constants";
@@ -83,7 +84,7 @@ export type GridColumn = {
 
 export type GridComment = { id: string; comment: string; createdAt: Date; authorId: string; author: { name: string; role: Role } };
 
-export type GridRow = { item: GridViewItem; cells: GridCell[]; missedCount: number; doneCount: number };
+export type GridRow = { item: GridViewItem; cells: GridCell[]; missedCount: number; doneCount: number; /** তাকবীরে উলা / আউয়াল ওয়াক্ত row: shown in its own colour. */ highlight?: boolean };
 
 export type GridSummary = {
   totalDays: number;
@@ -96,9 +97,9 @@ export type GridSummary = {
   topMissed: Array<{ titleBn: string; count: number }>;
 };
 
-export function GridRangeChips({ active, memberId }: { active: GridRangeKey; memberId?: string }) {
+export function GridRangeChips({ active, memberId, months, activeMonth, canPrint }: { active: GridRangeKey | null; memberId?: string; months: { key: string; label: string }[]; activeMonth: string | null; canPrint: boolean }) {
   return (
-    <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="সময় পরিসীমা">
+    <div className="no-print no-scrollbar -mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="সময় পরিসীমা">
       {GRID_RANGE_OPTIONS.map((option) => (
         <Link
           key={option.key}
@@ -114,6 +115,8 @@ export function GridRangeChips({ active, memberId }: { active: GridRangeKey; mem
           {option.label}
         </Link>
       ))}
+      <GridMonthPicker months={months} active={activeMonth} memberId={memberId} />
+      {canPrint ? <PrintGridButton /> : null}
     </div>
   );
 }
@@ -255,8 +258,8 @@ export function GridView({
 
       <GridLegend />
 
-      <div className="-mx-3 overflow-x-auto overscroll-x-contain border-y border-hairline bg-surface shadow-card sm:mx-0 sm:rounded-card sm:border">
-        <table className="w-max border-separate border-spacing-0 text-sm">
+      <div className="grid-sheet -mx-3 overflow-x-auto overscroll-x-contain border-y border-hairline bg-surface sm:-mx-6 lg:-mx-8">
+        <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{`${memberName} — ${rangeLabel} আমলনামা`}</caption>
           <thead>
             <tr>
@@ -298,9 +301,9 @@ export function GridView({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.item.id} className="group">
-                <th scope="row" className={`sticky left-0 z-10 ${AMAL_COL} border-b border-hairline bg-surface px-2 py-1.5 text-left align-middle shadow-[4px_0_8px_-6px] shadow-black/25 transition-colors group-hover:bg-primary-soft/35 sm:px-3 sm:py-2`}>
-                  <span className="line-clamp-3 text-[11px] font-semibold leading-[14px] text-foreground sm:line-clamp-2 sm:text-xs sm:leading-4">{row.item.titleBn}</span>
+              <tr key={row.item.id} className={cn("group", row.highlight && "bg-gold-soft/60")} data-highlight={row.highlight ? "true" : undefined}>
+                <th scope="row" className={`sticky left-0 z-10 ${AMAL_COL} border-b border-hairline ${row.highlight ? "bg-gold-soft" : "bg-surface"} px-2 py-1.5 text-left align-middle shadow-[4px_0_8px_-6px] shadow-black/25 transition-colors group-hover:bg-primary-soft/35 sm:px-3 sm:py-2`}>
+                  <span className={cn("line-clamp-3 text-[11px] font-semibold leading-[14px] sm:line-clamp-2 sm:text-xs sm:leading-4", row.highlight ? "text-gold-foreground" : "text-foreground")}>{row.item.titleBn}</span>
                   <span className="hidden truncate text-[10px] leading-4 text-subtle-foreground sm:block">
                     {row.item.specificDay ? `শুধু ${weekdayLabels[row.item.specificDay]} • ` : ""}
                     {row.item.targetValue ? `লক্ষ্য ${toBn(row.item.targetValue)} ${row.item.unit ?? ""}` : `+${toBn(row.item.points)} পয়েন্ট`}

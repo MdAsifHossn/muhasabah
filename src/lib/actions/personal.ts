@@ -9,6 +9,7 @@ import { actionError } from "@/lib/action-error";
 import { getBangladeshToday } from "@/lib/dates";
 import { requireUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { hitRateLimit, waitText } from "@/lib/rate-limit";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 

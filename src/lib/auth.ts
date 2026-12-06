@@ -1,8 +1,10 @@
 import { Gender } from "@prisma/client";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 
 import { prisma } from "@/lib/prisma";
+import { hitRateLimit, waitText } from "@/lib/rate-limit";
 
 /**
  * Only MALE / FEMALE / OTHER may ever reach the database — anything else
@@ -33,6 +35,17 @@ export const auth = betterAuth({
       hideAmalnama: { type: "boolean", required: false, defaultValue: false, input: false },
       gender: { type: "string", defaultValue: "OTHER", input: true },
     },
+  },
+  hooks: {
+    // Brute-force guard: at most 10 sign-in attempts per 15 minutes for one IP + email pair.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase();
+      const headers = ctx.request?.headers;
+      const ip = headers?.get("x-forwarded-for")?.split(",")[0]?.trim() || headers?.get("x-real-ip") || "unknown";
+      const wait = await hitRateLimit(`login:${ip}:${email}`, 10, 15 * 60);
+      if (wait !== null) throw new APIError("TOO_MANY_REQUESTS", { message: `অনেকবার ভুল চেষ্টা হয়েছে। ${waitText(wait)} পরে আবার চেষ্টা করুন।` });
+    }),
   },
   databaseHooks: {
     // A deactivated member cannot open a new session (admin switch in user management).

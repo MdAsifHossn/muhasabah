@@ -129,6 +129,7 @@ model User {
   announcements Announcement[]
   notifications Notification[]
   pushSubscriptions PushSubscription[]
+  fcmTokens     FcmToken[]
   messageThread Message[]      @relation("MessageThread")
   messagesSent  Message[]      @relation("MessageSender")
 
@@ -505,4 +506,25 @@ model Message {
 
   @@index([memberId, createdAt])
   @@index([readByStaff, createdAt])
+}
+
+/// One row per Android app device (Firebase Cloud Messaging token) of a signed-in user.
+model FcmToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String   @default("android")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Fixed-window request limiter (login attempts, email changes) — shared by every serverless instance.
+model RateLimit {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String   @unique
+  count       Int
+  windowStart DateTime
 }

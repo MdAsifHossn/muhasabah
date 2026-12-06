@@ -41,19 +41,32 @@ export const metadata = { title: "আমলনামা গ্রিড" };
 /** `?days=all` never renders more columns than this (most recent window kept): one year. */
 const MAX_ALL_DAYS = 366;
 
+/** তাকবীরে উলা (brothers) / আউয়াল ওয়াক্ত (sisters) rows get their own colour. */
+const HIGHLIGHT_TITLE = /তাকবীরে\s*উলা|আউয়াল\s*ওয়াক্ত/;
+
+/** The last 12 months (this month first), labelled in Bangla. */
+function lastTwelveMonths() {
+  const today = new TZDate(new Date(), APP_TIME_ZONE);
+  return Array.from({ length: 12 }, (_, index) => {
+    const date = new TZDate(today.getFullYear(), today.getMonth() - index, 1, APP_TIME_ZONE);
+    return { key: format(date, "yyyy-MM"), label: format(date, "MMMM yyyy", { locale: bn }) };
+  });
+}
+
 export default async function AmalnamaGridPage({
   searchParams,
 }: {
-  searchParams: Promise<{ member?: string; days?: string }>;
+  searchParams: Promise<{ member?: string; days?: string; month?: string }>;
 }) {
   const session = await requireUser();
   const isSupervisor = isStaffRole(session.user.role);
   // Ustadhji or an আমল-অ্যাডমিন: may open anyone's grid and comment (only Ustadhji edits / deletes days).
   const isReviewer = canReview(session.user);
   const params = await searchParams;
+  const months = lastTwelveMonths();
+  const month = typeof params.month === "string" ? months.find((entry) => entry.key === params.month) ?? null : null;
   const range = parseGridDays(params.days);
-  const rangeLabel =
-    GRID_RANGE_OPTIONS.find((option) => option.key === range)?.label ?? "৭ দিন";
+  const rangeLabel = month ? month.label : GRID_RANGE_OPTIONS.find((option) => option.key === range)?.label ?? "৭ দিন";
   const requestedId =
     typeof params.member === "string" && /^[a-f\d]{24}$/i.test(params.member)
       ? params.member
@@ -116,11 +129,14 @@ export default async function AmalnamaGridPage({
         </p>
       ) : null}
 
-      <MemberPicker members={pickerMembers} selectedId={member.id} days={range} />
+      <MemberPicker members={pickerMembers} selectedId={member.id} days={range} month={month?.key ?? null} />
 
       <GridRangeChips
-        active={range}
+        active={month ? null : range}
         memberId={!isSelf ? member.id : undefined}
+        months={months}
+        activeMonth={month?.key ?? null}
+        canPrint={isSelf || isReviewer}
       />
 
       {hidden ? (
@@ -129,6 +145,7 @@ export default async function AmalnamaGridPage({
         <GridData
           member={member}
           range={range}
+          month={month?.key ?? null}
           rangeLabel={rangeLabel}
           isSelf={isSelf}
           viewerId={session.user.id}
@@ -143,6 +160,7 @@ export default async function AmalnamaGridPage({
 async function GridData({
   member,
   range,
+  month,
   rangeLabel,
   isSelf,
   viewerId,
@@ -151,6 +169,7 @@ async function GridData({
 }: {
   member: { id: string; name: string; gender: string; joinedAt: Date };
   range: ReturnType<typeof parseGridDays>;
+  month: string | null;
   rangeLabel: string;
   isSelf: boolean;
   viewerId: string;
@@ -159,13 +178,21 @@ async function GridData({
 }) {
   const today = startOfBangladeshDay(getBangladeshToday());
   const span = range === "all" ? MAX_ALL_DAYS : Number(range);
-  const requestedStart = startOfBangladeshDay(subDays(today, span - 1));
+  let requestedStart = startOfBangladeshDay(subDays(today, span - 1));
+  let windowEnd = today;
+  if (month) {
+    const [year, monthNumber] = month.split("-").map(Number);
+    requestedStart = startOfBangladeshDay(new Date(`${month}-01T12:00:00+06:00`));
+    const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+    const monthEnd = startOfBangladeshDay(new Date(`${month}-${String(lastDay).padStart(2, "0")}T12:00:00+06:00`));
+    windowEnd = monthEnd.getTime() < today.getTime() ? monthEnd : today;
+  }
   const joined = startOfBangladeshDay(member.joinedAt);
   const truncated =
-    range === "all" && joined.getTime() < requestedStart.getTime();
+    !month && range === "all" && joined.getTime() < requestedStart.getTime();
 
   const [{ items, report }, streak] = await Promise.all([
-    loadMemberReport(member, requestedStart, today),
+    loadMemberReport(member, requestedStart, windowEnd),
     loadPrayerStreak(member),
   ]);
   if (report.days.length === 0)
@@ -247,8 +274,11 @@ async function GridData({
         title: `${toBn(value)} ${item.unit ?? ""}`,
       };
     });
-    return { item, cells, missedCount, doneCount };
+    return { item, cells, missedCount, doneCount, highlight: HIGHLIGHT_TITLE.test(item.titleBn) };
   });
+  // Friday-only and specific-day amals go to the bottom of the table (catalogue order is kept otherwise).
+  const isBottom = (row: GridRow) => row.item.specificDay !== null || row.item.category === "JUMUAH";
+  rows.sort((a, b) => Number(isBottom(a)) - Number(isBottom(b)));
 
   const topMissed = rowItems
     .map((item) => ({
@@ -257,7 +287,7 @@ async function GridData({
     }))
     .filter((row) => row.count > 0)
     .sort((a, b) => b.count - a.count)
-    .slice(0, 6);
+    .slice(0, 3);
 
   return (
     <>
@@ -266,7 +296,7 @@ async function GridData({
       memberName={member.name}
       memberGender={member.gender}
       rangeLabel={rangeLabel}
-      windowLabel={`${formatBanglaDate(report.days[0].date)} – ${formatBanglaDate(today)}`}
+      windowLabel={`${formatBanglaDate(report.days[0].date)} – ${formatBanglaDate(report.days[report.days.length - 1].date)}`}
       truncatedNote={
         truncated ? `সর্বশেষ ${toBn(MAX_ALL_DAYS)} দিন দেখানো হচ্ছে।` : null
       }

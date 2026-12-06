@@ -1,14 +1,14 @@
 "use client";
 
 import { Gender } from "@prisma/client";
-import { AlertTriangle, LayoutGrid, Lock, MessageSquarePlus, Search } from "lucide-react";
+import { AlertTriangle, LayoutGrid, Lock, MessageSquarePlus, PenLine, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { PrayerStreakPill } from "@/components/amalnama/prayer-streak-card";
 import { Segmented } from "@/components/ustad/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 export type BoardMember = {
@@ -31,10 +31,24 @@ export type BoardMember = {
 
 type Filter = "all" | "MALE" | "FEMALE" | "attention" | "pending";
 
-function percentTone(value: number) {
-  if (value >= 75) return "text-success";
-  if (value >= 40) return "text-warning";
-  return "text-danger";
+/** Tapping a name opens the choices: the khata grid (7 / 30 days), a message, a review. Never the fill-in form. */
+function MemberOptions({ member, readOnly }: { member: BoardMember; readOnly: boolean }) {
+  const item = "flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-foreground hover:bg-surface-sunken";
+  return (
+    <Popover>
+      <PopoverTrigger className="block max-w-full truncate text-left text-sm font-bold text-foreground hover:text-primary">{member.name}</PopoverTrigger>
+      <PopoverContent align="start" className="w-56 p-1.5">
+        <Link href={`/dashboard/amalnama/grid?member=${member.id}&days=7`} className={item}><LayoutGrid className="size-4 text-primary" /> ৭ দিনের গ্রিড</Link>
+        <Link href={`/dashboard/amalnama/grid?member=${member.id}&days=30`} className={item}><LayoutGrid className="size-4 text-primary" /> ৩০ দিনের গ্রিড</Link>
+        {readOnly ? null : (
+          <>
+            <Link href={`/dashboard/ustad/messages?member=${member.id}`} className={item}><MessageSquarePlus className="size-4 text-primary" /> বার্তা পাঠান</Link>
+            <Link href={`/dashboard/ustad/reviews?member=${member.id}`} className={item}><PenLine className="size-4 text-primary" /> রিভিউ লিখুন</Link>
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 export function MemberBoard({ members, readOnly = false }: { members: BoardMember[]; readOnly?: boolean }) {
@@ -77,91 +91,55 @@ export function MemberBoard({ members, readOnly = false }: { members: BoardMembe
       {filtered.length === 0 ? (
         <p className="surface rounded-card p-8 text-center text-sm text-muted-foreground">এই তালিকায় কোনো সদস্য নেই।</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((member) => (
-            <li key={member.id} className="surface rounded-2xl p-2.5 sm:p-3">
-              <div className="flex items-start gap-2">
-                <span
-                  className={cn(
-                    "grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold",
-                    member.gender === Gender.FEMALE ? "bg-female-soft text-female" : "bg-primary-soft text-primary",
-                  )}
-                >
+        <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+          {filtered.map((member) => {
+            const done = member.spark.filter((value) => value !== null).length;
+            return (
+              <li key={member.id} className="flex items-center gap-2.5 px-3 py-2.5">
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold", member.gender === Gender.FEMALE ? "bg-female-soft text-female" : "bg-primary-soft text-primary")}>
                   {member.name.trim().slice(0, 1)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    {member.hidden ? (
-                      <span className="truncate text-sm font-bold text-foreground">{member.name}</span>
-                    ) : (
-                      <Link href={`/dashboard/amalnama/grid?member=${member.id}&days=7`} className="truncate text-sm font-bold text-foreground hover:text-primary">{member.name}</Link>
-                    )}
-                    {member.needsAttention ? <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-label="মনোযোগ দরকার" /> : null}
-                  </div>
                   {member.hidden ? (
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Lock className="size-3.5" /> সদস্য আমলনামা গোপন রেখেছেন
+                    <span className="block truncate text-sm font-bold text-foreground">{member.name}</span>
+                  ) : (
+                    <MemberOptions member={member} readOnly={readOnly} />
+                  )}
+                  {member.hidden ? (
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Lock className="size-3" /> আমলনামা গোপন
                     </p>
                   ) : (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {member.todayStatus === "submitted" ? (
-                        <Badge variant="soft">আজ জমা • {member.todayPercent?.toLocaleString("bn-BD")}%</Badge>
-                      ) : member.todayStatus === "draft" ? (
-                        <Badge variant="warning">আজ খসড়া</Badge>
-                      ) : (
-                        <Badge variant="secondary">আজ এখনও জমা নেই</Badge>
-                      )}
-                      {member.streak ? <PrayerStreakPill {...member.streak} /> : null}
-                      <span className="text-[10px] text-subtle-foreground">শেষ জমা: {member.lastSubmitted ?? "কখনো নয়"}</span>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="flex items-center gap-1" aria-label="গত ৭ দিন">
+                        {member.spark.map((value, index) => (
+                          <span
+                            key={index}
+                            title={value === null ? "জমা নেই" : `${value}%`}
+                            className={cn("size-3 rounded-full", value === null ? "border-[1.5px] border-danger" : value >= 75 ? "bg-success" : value >= 40 ? "bg-warning" : "bg-danger")}
+                          />
+                        ))}
+                      </span>
+                      <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">{done.toLocaleString("bn-BD")}/{(7).toLocaleString("bn-BD")}</span>
+                      {member.streak && member.streak.current > 0 ? <span className="text-[11px] font-bold text-gold-foreground">🔥 {member.streak.current.toLocaleString("bn-BD")}</span> : null}
                     </div>
                   )}
                 </div>
-                {!member.hidden && member.weekPercent !== null ? (
-                  <div className="shrink-0 text-right">
-                    <p className={cn("text-lg font-bold tabular-nums", percentTone(member.weekPercent))}>{member.weekPercent.toLocaleString("bn-BD")}%</p>
-                    <p className="text-[10px] text-subtle-foreground">৭ দিনের গড়</p>
+                {member.hidden ? null : (
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {member.todayStatus === "submitted" ? (
+                      <Badge variant="soft">জমা {member.todayPercent?.toLocaleString("bn-BD")}%</Badge>
+                    ) : member.todayStatus === "draft" ? (
+                      <Badge variant="warning">খসড়া</Badge>
+                    ) : (
+                      <Badge variant="secondary">বাকি</Badge>
+                    )}
+                    {member.needsAttention ? <AlertTriangle className="size-3.5 text-warning" aria-label="মনোযোগ দরকার" /> : null}
                   </div>
-                ) : null}
-              </div>
-
-              {!member.hidden ? (
-                <>
-                  <div className="mt-2 flex h-5 items-end gap-1" aria-label="গত ৭ দিন">
-                    {member.spark.map((value, index) => (
-                      <span
-                        key={index}
-                        className={cn("flex-1 rounded-sm", value === null ? "h-1 bg-hairline-strong" : value >= 75 ? "bg-success" : value >= 40 ? "bg-warning" : "bg-danger")}
-                        style={value === null ? undefined : { height: `${Math.max(12, value)}%` }}
-                        title={value === null ? "জমা নেই" : `${value}%`}
-                      />
-                    ))}
-                  </div>
-                  <div className="mt-2 flex gap-1.5 border-t border-hairline pt-2">
-                    <Link
-                      href={`/dashboard/amalnama/grid?member=${member.id}&days=7`}
-                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-primary-soft text-[11px] font-semibold text-primary-soft-foreground"
-                    >
-                      <LayoutGrid className="size-3.5" /> রিপোর্ট
-                    </Link>
-                    {readOnly ? null : (<>
-                    <Link
-                      href={`/dashboard/amalnama?member=${member.id}`}
-                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-hairline-strong text-[11px] font-semibold text-foreground"
-                    >
-                      <MessageSquarePlus className="size-3.5" /> আমলনামা
-                    </Link>
-                    <Link
-                      href={`/dashboard/ustad/reviews?member=${member.id}`}
-                      className="inline-flex h-8 items-center justify-center rounded-lg border border-hairline-strong px-2 text-[11px] font-semibold text-foreground"
-                    >
-                      রিভিউ
-                    </Link>
-                    </>)}
-                  </div>
-                </>
-              ) : null}
-            </li>
-          ))}
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

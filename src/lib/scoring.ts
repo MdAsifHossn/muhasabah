@@ -29,6 +29,8 @@ export function calculateCompletionPercentage(score: number, maximum: number) {
 export type LeaderboardInput = {
   userId: string;
   name: string;
+  /** Days this member has actually been in the window (joined mid-window means fewer than the full window). */
+  elapsedDays?: number;
   entries: Array<{ status: DailyEntryStatus | `${DailyEntryStatus}`; totalScore: number; maxPossibleScore: number }>;
 };
 
@@ -52,7 +54,8 @@ export function calculateLeaderboard(members: LeaderboardInput[], elapsedDays: n
     const totalScore = submitted.reduce((sum, entry) => sum + entry.totalScore, 0);
     const maximum = submitted.reduce((sum, entry) => sum + entry.maxPossibleScore, 0);
     const quality = calculateCompletionPercentage(totalScore, maximum);
-    const consistency = elapsedDays > 0 ? Math.min(100, Math.round((submitted.length / elapsedDays) * 10000) / 100) : 0;
+    const days = Math.min(elapsedDays, member.elapsedDays ?? elapsedDays);
+    const consistency = days > 0 ? Math.min(100, Math.round((submitted.length / days) * 10000) / 100) : 0;
     return {
       rank: 0,
       userId: member.userId,

@@ -704,3 +704,18 @@
 @media (prefers-reduced-motion: reduce) {
   .fx-pending [data-reveal] { opacity: 1; transform: none; }
 }
+
+/* ── Printing the Amalnama grid: A4 landscape, only the table + title, ~30/31 day columns on one page ── */
+@page { size: A4 landscape; margin: 8mm; }
+@media print {
+  header, aside, nav, footer, [role="dialog"], .no-print, [data-sonner-toaster] { display: none !important; }
+  body, html { background: #fff !important; color: #000 !important; }
+  body::before, body::after, .fx-stars { display: none !important; }
+  main { margin: 0 !important; padding: 0 !important; }
+  .grid-sheet { margin: 0 !important; overflow: visible !important; border: 0 !important; }
+  .grid-sheet table { width: 100% !important; min-width: 0 !important; table-layout: auto; font-size: 8px !important; }
+  .grid-sheet th, .grid-sheet td { min-width: 0 !important; width: auto !important; max-width: none !important; position: static !important; padding: 1px 2px !important; box-shadow: none !important; height: auto !important; }
+  .grid-sheet th:first-child { width: 38mm !important; text-align: left !important; }
+  .grid-sheet tr { break-inside: avoid; }
+  .grid-sheet tr[data-highlight="true"] > * { background: #f6e9c3 !important; }
+}
