@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 
 import { optionClass, Sheet } from "@/components/quran/sheet";
+import { TajweedLegend } from "@/components/quran/tajweed";
 import type { ReaderPrefs } from "@/components/quran/storage";
 import { READER_THEMES, readerThemeStyle } from "@/components/quran/themes";
 import {
@@ -12,7 +13,9 @@ import {
   type QuranScript,
   type ViewMode,
 } from "@/components/quran/types";
+import { Switch } from "@/components/ui/switch";
 import { bnNum, cleanIndoPakAyahEnd } from "@/lib/quran";
+import { DEFAULT_TRANSLATION, QURAN_TRANSLATIONS } from "@/lib/quran-translations";
 import { cn } from "@/lib/utils";
 
 /** Surah Al-Ikhlas (112) in both scripts — copied verbatim from the same APIs the reader uses. */
@@ -221,6 +224,29 @@ export function SettingsSheet({
           )}
         </Section>
 
+        <Section title="বাংলা অনুবাদ">
+          <div className="space-y-1.5">
+            {QURAN_TRANSLATIONS.map((item) => {
+              const active = (prefs.translation || DEFAULT_TRANSLATION) === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onChange({ translation: item.id })}
+                  aria-pressed={active}
+                  className={cn(optionClass(active), "flex w-full items-center justify-between gap-2 text-left")}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{item.name}</span>
+                    {item.by ? <span className="block text-[11px] font-normal opacity-75">{item.by}</span> : null}
+                  </span>
+                  {active ? <Check className="size-4 shrink-0 text-primary" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+
         <Section title="পাতার রং">
           <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
             {READER_THEMES.map((theme) => {
@@ -290,6 +316,22 @@ export function SettingsSheet({
               </button>
             ))}
           </div>
+        </Section>
+
+        <Section title="তাজবীদের রং">
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-hairline px-3.5 py-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">তাজবীদের নিয়ম রঙিন করুন</span>
+              <span className="block text-[11px] text-muted-foreground">মাদ, গুন্নাহ, ইখফা, কলকলা ইত্যাদি আলাদা রঙে (ইন্দো-পাক ও উসমানী দুই লিপিতেই)</span>
+            </span>
+            <Switch checked={prefs.tajweed !== false} onCheckedChange={(value) => onChange({ tajweed: value })} aria-label="তাজবীদের রং" />
+          </label>
+          {prefs.tajweed !== false ? (
+            <div className="rounded-xl border border-hairline bg-surface-sunken/50 p-3.5">
+              <p className="mb-2.5 text-xs font-bold text-muted-foreground">রঙের ব্যাখ্যা</p>
+              <TajweedLegend />
+            </div>
+          ) : null}
         </Section>
 
         <Section title="তিলাওয়াত">

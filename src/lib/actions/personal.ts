@@ -32,6 +32,9 @@ export async function changeOwnEmail(input: { email: string; currentPassword: st
   const email = z.string().trim().toLowerCase().email("সঠিক ইমেইল দিন।").max(160).safeParse(input.email);
   if (!email.success) return { success: false, message: email.error.issues[0]?.message ?? "সঠিক ইমেইল দিন।" };
   if (!input.currentPassword) return { success: false, message: "বর্তমান পাসওয়ার্ড দিন।" };
+  // The password check below can be brute-forced from a stolen session: 5 tries per hour per user.
+  const wait = await hitRateLimit(`email-change:${session.user.id}`, 5, 60 * 60);
+  if (wait !== null) return { success: false, message: `অনেকবার চেষ্টা হয়েছে। ${waitText(wait)} পরে আবার চেষ্টা করুন।` };
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true } });
   if (!user) return { success: false, message: "অ্যাকাউন্ট পাওয়া যায়নি।" };

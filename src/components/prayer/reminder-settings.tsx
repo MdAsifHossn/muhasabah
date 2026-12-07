@@ -24,7 +24,7 @@ function Row({ icon: Icon, title, text, checked, onChange }: { icon: typeof Bell
   );
 }
 
-/** Switches for the on-page reminders (shown while the site is open). Phone reminders come from the Muhasabah app. */
+/** Switches for the on-page reminders (shown while the site is open). Phone reminders come from the Amalnama app. */
 export function ReminderSettingsCard() {
   const [settings, update] = useReminderSettings();
   const supported = useSyncExternalStore(subscribe, () => typeof Notification !== "undefined", () => true);
@@ -62,7 +62,7 @@ export function ReminderSettingsCard() {
       </div>
       <p className="mt-3 flex gap-2 rounded-xl bg-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" />
-        অ্যাপ বন্ধ থাকলেও নামাজ ও নিষিদ্ধ সময়ের রিমাইন্ডার পেতে মুহাসাবাহ অ্যাপ ব্যবহার করুন।
+        অ্যাপ বন্ধ থাকলেও নামাজ ও নিষিদ্ধ সময়ের রিমাইন্ডার পেতে আমলনামা অ্যাপ ব্যবহার করুন।
       </p>
     </section>
   );

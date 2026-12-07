@@ -65,7 +65,7 @@ export function SalatDuasViewer() {
   }
 
   async function copyFullGuide() {
-    const header = "নামাজের প্রয়োজনীয় আরবি ও অর্থ (তাকবীর থেকে সালাম)\nউৎস: মুহাসাবাহ\n========================================\n\n";
+    const header = "নামাজের প্রয়োজনীয় আরবি ও অর্থ (তাকবীর থেকে সালাম)\nউৎস: আমলনামা\n========================================\n\n";
     const body = SALAT_DUAS.map((d) => `[ধাপ ${d.step}] ${d.title} (${d.location})\n${d.arabic}\nঅর্থ: ${d.meaning}\nসূত্র: ${d.reference}\n`).join("\n----------------------------------------\n\n");
     if (await copyText(header + body, "নামাজের সকল দু'আ ও অর্থ কপি করা হয়েছে")) {
       setCopiedAll(true);
@@ -150,7 +150,7 @@ export function SalatDuasViewer() {
       {/* ── Print only: the whole guide ── */}
       <div className="print-only hidden">
         <h1 className="mb-1 text-2xl font-bold">নামাজের গুরুত্বপূর্ণ আরবি ও বাংলা অর্থ</h1>
-        <p className="mb-4 text-sm">তাকবীরে তাহরীমা থেকে সালাম পর্যন্ত — মুহাসাবাহ সংকলন</p>
+        <p className="mb-4 text-sm">তাকবীরে তাহরীমা থেকে সালাম পর্যন্ত — আমলনামা সংকলন</p>
         {filtered.map((item) => (
           <article key={item.step} className="dua-card">
             <h3 className="font-bold">{bnNum(item.step)}. {item.title} <span className="text-xs font-normal">({item.location})</span></h3>

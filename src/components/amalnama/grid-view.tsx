@@ -116,7 +116,7 @@ export function GridRangeChips({ active, memberId, months, activeMonth, canPrint
         </Link>
       ))}
       <GridMonthPicker months={months} active={activeMonth} memberId={memberId} />
-      {canPrint ? <PrintGridButton /> : null}
+      {canPrint ? <PrintGridButton memberId={memberId} /> : null}
     </div>
   );
 }

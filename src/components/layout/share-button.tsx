@@ -10,9 +10,9 @@ export function ShareButton({ className }: { className?: string }) {
   const [copied, setCopied] = useState(false);
 
   async function handleShare() {
-    const url = typeof window !== "undefined" ? window.location.origin : "https://muhasabah.app";
-    const title = "মুহাসাবাহ — আমল, কুরআন ও হাদীস";
-    const text = "মুহাসাবাহ — আত্মশুদ্ধি, আমলনামা ও কুরআন-হাদীস চর্চার আধুনিক মাধ্যম। প্রতিদিনের আমলের হিসাব রাখুন ও নিয়মিত কুরআন-হাদীস পড়ুন।";
+    const url = typeof window !== "undefined" ? window.location.origin : "https://amalnama.vercel.app";
+    const title = "আমলনামা — আমল, কুরআন ও হাদীস";
+    const text = "আমলনামা — আত্মশুদ্ধি, আমলনামা ও কুরআন-হাদীস চর্চার আধুনিক মাধ্যম। প্রতিদিনের আমলের হিসাব রাখুন ও নিয়মিত কুরআন-হাদীস পড়ুন।";
 
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
@@ -30,7 +30,7 @@ export function ShareButton({ className }: { className?: string }) {
       try {
         await navigator.clipboard.writeText(url);
         setCopied(true);
-        toast.success("মুহাসাবাহ লিংক কপি করা হয়েছে! অন্যকে শেয়ার করুন।");
+        toast.success("আমলনামা লিংক কপি করা হয়েছে! অন্যকে শেয়ার করুন।");
         setTimeout(() => setCopied(false), 2000);
       } catch {
         toast.error("লিংক কপি করা যায়নি।");

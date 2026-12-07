@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { Brand } from "@/components/brand";
 import { Reveal } from "@/components/fx/reveal";
 import { AppDownloadLink } from "@/components/layout/app-download-link";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { AuthCta } from "@/components/layout/auth-cta";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GuidanceCarousel } from "@/components/guidance-carousel";
@@ -124,6 +124,9 @@ export default async function HomePage() {
                 </Link>
               </Button>
             </div>
+            <div data-reveal className="mx-auto mt-3 flex max-w-md justify-center lg:mx-0 lg:justify-start">
+              <AppDownloadLink variant="hero" className="w-full sm:w-auto" />
+            </div>
           </div>
           <div data-reveal>
             <TodayPrayerCard
@@ -191,26 +194,7 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
-      <footer className="border-t border-hairline">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-3 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <Brand />
-          <div className="sm:text-right">
-            <p>মুহাসাবাহ • প্রতিদিনের আত্মপর্যালোচনা ও আমলের সঙ্গী</p>
-            <AppDownloadLink className="mt-2" />
-            <p className="mt-1 text-xs font-semibold text-primary">
-              Developed by{" "}
-              <a
-                href="https://getasif.netlify.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline decoration-primary/40 underline-offset-4 transition hover:text-primary-hover"
-              >
-                Md. Asif Hossain
-              </a>
-            </p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

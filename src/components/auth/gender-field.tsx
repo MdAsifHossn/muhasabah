@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 
 import { Label } from "@/components/ui/label";
@@ -38,12 +39,14 @@ export function GenderField({ idPrefix, value, onChange, error }: GenderFieldPro
             className={cn(
               "group flex h-12 items-center justify-center gap-2.5 rounded-xl border border-input bg-card text-[15px] font-semibold text-muted-foreground shadow-xs outline-none transition",
               "hover:border-border-strong hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25",
-              "data-[state=checked]:border-primary data-[state=checked]:bg-primary-soft data-[state=checked]:text-primary-soft-foreground",
+              "data-[state=checked]:border-active data-[state=checked]:bg-active data-[state=checked]:text-on-active data-[state=checked]:shadow-sm",
               error && !value && "border-destructive",
             )}
           >
-            <span className="grid size-[18px] place-items-center rounded-full border-2 border-current opacity-60 group-data-[state=checked]:opacity-100">
-              <RadioGroupPrimitive.Indicator className="size-2 rounded-full bg-current" />
+            <span className="grid size-[18px] place-items-center rounded-full border-2 border-current opacity-60 group-data-[state=checked]:border-transparent group-data-[state=checked]:bg-on-active/20 group-data-[state=checked]:opacity-100">
+              <RadioGroupPrimitive.Indicator>
+                <Check className="size-3" strokeWidth={3.5} />
+              </RadioGroupPrimitive.Indicator>
             </span>
             {option.label}
           </RadioGroupPrimitive.Item>

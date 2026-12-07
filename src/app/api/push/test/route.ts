@@ -14,6 +14,6 @@ export async function POST(request: Request) {
   const rows = await prisma.fcmToken.findMany({ where: { userId: session.user.id }, select: { token: true } });
   if (!rows.length) return Response.json({ ok: false, devices: 0, reason: "এই অ্যাকাউন্টে কোনো অ্যাপ ডিভাইস নথিভুক্ত নেই। অ্যাপে লগইন করে আবার চেষ্টা করুন।" });
 
-  const result = await sendToTokens(rows.map((row) => row.token), { title: "মুহাসাবাহ — পরীক্ষা", body: "পুশ নোটিফিকেশন ঠিকভাবে কাজ করছে।", url: "/dashboard", kind: "MESSAGE" });
+  const result = await sendToTokens(rows.map((row) => row.token), { title: "আমলনামা — পরীক্ষা", body: "পুশ নোটিফিকেশন ঠিকভাবে কাজ করছে।", url: "/dashboard", kind: "MESSAGE" });
   return Response.json({ ok: result.delivered > 0, devices: result.devices, delivered: result.delivered, reason: result.delivered ? undefined : "পাঠানো যায়নি (Firebase কনফিগারেশন বা ডিভাইস টোকেন দেখুন)" });
 }

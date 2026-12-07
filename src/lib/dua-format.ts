@@ -8,5 +8,5 @@ export function formatCatalogDua(dua: CatalogDua, chapterTitle: string) {
     segment.note,
     segment.reference && `সূত্র: ${segment.reference}`,
   ].filter(Boolean).join("\n\n"));
-  return `${chapterTitle}\n${dua.title}\n\n${parts.join("\n\n")}\n\nসংকলন: মুহাসাবাহ — হিসনুল মুসলিম ও কুরআনের দোয়া`;
+  return `${chapterTitle}\n${dua.title}\n\n${parts.join("\n\n")}\n\nসংকলন: আমলনামা — হিসনুল মুসলিম ও কুরআনের দোয়া`;
 }

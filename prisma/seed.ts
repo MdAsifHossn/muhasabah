@@ -52,7 +52,7 @@ async function main() {
   if (!active && admin) {
     const startDate = startOfBangladeshDay(new Date());
     await prisma.cycle.create({
-      data: { title: "মুহাসাবাহ সাইকেল ০১", description: "৪০ দিনের আমলনামা", startDate, endDate: endOfBangladeshDay(addDays(startDate, 39)), status: CycleStatus.ACTIVE, createdById: admin.id },
+      data: { title: "আমলনামা সাইকেল ০১", description: "৪০ দিনের আমলনামা", startDate, endDate: endOfBangladeshDay(addDays(startDate, 39)), status: CycleStatus.ACTIVE, createdById: admin.id },
     });
     console.log("Created an active 40-day cycle.");
   }

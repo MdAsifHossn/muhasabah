@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 lg:pt-8">
         <Link href="/" className="flex items-center gap-3">
           <BrandMark className="ring-white/20" />
-          <span className="text-lg font-bold">মুহাসাবাহ</span>
+          <span className="text-lg font-bold">আমলনামা</span>
         </Link>
         <ThemeToggle className="border-white/20 bg-white/10 text-on-hero hover:text-white" />
       </header>
@@ -62,8 +62,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
         {/* ── Form card ── */}
         <section className="dark auth-card w-full rounded-2xl p-5 text-foreground sm:p-7">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold">আসসালামু আলাইকুম</h2>
+          <div className="mb-6 flex flex-col items-center text-center">
+            <BrandMark className="size-20 rounded-2xl ring-1 ring-white/15" />
+            <h2 className="mt-4 text-2xl font-bold">আমলনামা</h2>
             <p className="mt-1 text-[15px] text-muted-foreground">আপনার অ্যাকাউন্টে প্রবেশ করুন</p>
           </div>
           <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}>

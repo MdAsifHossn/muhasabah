@@ -105,7 +105,11 @@ export function AuthCard({ initialMode = "login" }: { initialMode?: Mode }) {
       rememberMe: form.get("remember") === "on",
     });
     if (result.error) {
-      setError("ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
+      setError(
+        result.error.status === 429
+          ? result.error.message || "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।"
+          : "ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
+      );
       setPending(false);
       return;
     }

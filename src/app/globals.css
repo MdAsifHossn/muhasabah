@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ══════════════════════════════════════════════════════════════════════
-   মুহাসাবাহ — design system  ("Noor")
+   আমলনামা — design system  ("Noor")
 
    Palette: deep teal (primary) + minaret marble white (accent) on a cream canvas;
    a midnight-green night theme for reading. Every category of amal has its
@@ -705,17 +705,65 @@
   .fx-pending [data-reveal] { opacity: 1; transform: none; }
 }
 
-/* ── Printing the Amalnama grid: A4 landscape, only the table + title, ~30/31 day columns on one page ── */
-@page { size: A4 landscape; margin: 8mm; }
+/* ── Amalnama khata print (/dashboard/amalnama/print): A4 portrait, light paper colours regardless of the theme ── */
+@page { size: A4 portrait; margin: 8mm; }
+
+.print-sheet { --ps-ink: #1a2224; --ps-muted: #5e6b6c; --ps-line: #b9c6c3; --ps-brand: #0f5257; --ps-soft: #d5e8e5; --ps-head: #e7f0ee; --ps-friday: #f3ecd9; --ps-friday-cell: #fcf8ee; --ps-done: #15803d; --ps-partial: #b45309; --ps-missed: #c62828; --ps-exempt: #be185d;
+  background: #fff; color: var(--ps-ink); border: 1px solid var(--ps-line); border-radius: 14px; padding: 14px 14px 10px; font-size: 11px; box-shadow: 0 1px 6px rgb(0 0 0 / 0.08); }
+.print-sheet__band { display: flex; align-items: center; gap: 12px; background: var(--ps-brand); color: #fff; border-radius: 10px; padding: 10px 14px; }
+.print-sheet__logo { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+.print-sheet__title { display: grid; line-height: 1.25; }
+.print-sheet__title strong { font-size: 19px; }
+.print-sheet__title span { font-size: 10px; opacity: .85; }
+.print-sheet__period { margin-left: auto; display: grid; text-align: right; line-height: 1.3; }
+.print-sheet__period strong { font-size: 11px; }
+.print-sheet__period span { font-size: 10px; opacity: .85; }
+.print-sheet__names { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 12px 0 8px; font-size: 11px; }
+.print-sheet__names p { display: flex; align-items: flex-end; gap: 6px; white-space: nowrap; }
+.print-sheet__line { flex: 1; border-bottom: 1px solid var(--ps-line); min-width: 20px; padding: 0 3px 1px; white-space: normal; overflow: hidden; text-overflow: ellipsis; }
+.print-sheet__table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1.2px solid var(--ps-brand); }
+.print-sheet__table th, .print-sheet__table td { border: 0.6px solid var(--ps-line); text-align: center; vertical-align: middle; padding: 0 1px; overflow: hidden; }
+.print-sheet__table thead th { background: var(--ps-soft); color: var(--ps-brand); height: 11mm; font-weight: 700; line-height: 1.15; }
+.print-sheet__table th.is-friday { background: var(--ps-friday); color: #8a5a00; }
+.print-sheet__table td.is-friday { background: var(--ps-friday-cell); }
+.print-sheet__table tbody tr { height: 6.6mm; }
+.print-sheet__table tbody tr:nth-child(even) td:not(.is-friday) { background: #f8faf9; }
+.print-sheet__table .col-serial { width: 6.5mm; color: var(--ps-muted); }
+.print-sheet__table .col-name { width: 46mm; text-align: left; padding: 0 4px; line-height: 1.15; }
+.print-sheet__table .col-total { width: 9mm; font-weight: 700; }
+.print-sheet__table th .day-num { display: block; font-size: 1.05em; }
+.print-sheet__table th .day-name { display: block; font-size: .72em; font-weight: 500; color: var(--ps-muted); }
+.print-sheet__table tfoot td { background: var(--ps-head); height: 6mm; font-weight: 700; font-size: .85em; }
+.print-sheet__table tfoot .foot-label { text-align: left; }
+.mark-done { color: var(--ps-done); font-weight: 700; }
+.mark-partial { color: var(--ps-partial); font-weight: 700; }
+.mark-missed { color: var(--ps-missed); font-weight: 700; }
+.mark-exempt { color: var(--ps-exempt); font-weight: 700; }
+.print-sheet__notes { margin-top: 10px; border: 0.8px solid var(--ps-line); border-radius: 8px; padding: 6px 10px 2px; font-size: 10px; color: var(--ps-brand); }
+.print-sheet__notes i { display: block; height: 7mm; border-bottom: 0.6px solid var(--ps-line); }
+.print-sheet__notes i:last-child { border-bottom: 0; }
+.print-sheet__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 8.5px; color: var(--ps-muted); }
+.print-sheet__foot em { font-style: normal; margin-right: 8px; }
+.print-roomy .print-sheet__table { font-size: 11px; }
+.print-medium .print-sheet__table { font-size: 9.5px; }
+.print-medium .print-sheet__table .col-name { width: 42mm; }
+.print-dense .print-sheet__table { font-size: 8px; }
+.print-dense .print-sheet__table .col-name { width: 38mm; }
+.print-dense .print-sheet__table tbody tr { height: 6mm; }
+.print-dense .print-sheet__table thead th { height: 10mm; }
+
 @media print {
-  header, aside, nav, footer, [role="dialog"], .no-print, [data-sonner-toaster] { display: none !important; }
+  header:not(.print-sheet__band), aside, nav, footer:not(.print-sheet__foot), [role="dialog"], .no-print, [data-sonner-toaster] { display: none !important; }
   body, html { background: #fff !important; color: #000 !important; }
   body::before, body::after, .fx-stars { display: none !important; }
-  main { margin: 0 !important; padding: 0 !important; }
-  .grid-sheet { margin: 0 !important; overflow: visible !important; border: 0 !important; }
-  .grid-sheet table { width: 100% !important; min-width: 0 !important; table-layout: auto; font-size: 8px !important; }
-  .grid-sheet th, .grid-sheet td { min-width: 0 !important; width: auto !important; max-width: none !important; position: static !important; padding: 1px 2px !important; box-shadow: none !important; height: auto !important; }
-  .grid-sheet th:first-child { width: 38mm !important; text-align: left !important; }
-  .grid-sheet tr { break-inside: avoid; }
-  .grid-sheet tr[data-highlight="true"] > * { background: #f6e9c3 !important; }
+  main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .print-sheet { border: 0; border-radius: 0; box-shadow: none; padding: 0; width: 100%; }
+  .print-sheet, .print-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-sheet__table tr { break-inside: avoid; }
 }
+
+/* ── Tajweed rule colours (Quran reader): light tones by default, lighter ones on dark pages. data-tj on the reader root decides. ── */
+:root { --tj-0: #9E9E9E; --tj-1: #9E9E9E; --tj-2: #9E9E9E; --tj-3: #537FFF; --tj-4: #4050FF; --tj-5: #000EBC; --tj-6: #2144C1; --tj-7: #DD0008; --tj-8: #FF7E1E; --tj-9: #9400A8; --tj-10: #D500B7; --tj-11: #26BFFD; --tj-12: #169777; --tj-13: #169200; --tj-14: #58B800; --tj-15: #A1A1A1; --tj-16: #A1A1A1; }
+.dark { --tj-0: #8A8F94; --tj-1: #8A8F94; --tj-2: #8A8F94; --tj-3: #8FB0FF; --tj-4: #8C96FF; --tj-5: #6E78FF; --tj-6: #7C95F0; --tj-7: #FF6B6E; --tj-8: #FFA35C; --tj-9: #D76BEA; --tj-10: #FF6BE6; --tj-11: #6BD4FF; --tj-12: #43C9A6; --tj-13: #5BCB45; --tj-14: #8EDC45; --tj-15: #9AA0A6; --tj-16: #9AA0A6; }
+[data-tj="light"] { --tj-0: #9E9E9E; --tj-1: #9E9E9E; --tj-2: #9E9E9E; --tj-3: #537FFF; --tj-4: #4050FF; --tj-5: #000EBC; --tj-6: #2144C1; --tj-7: #DD0008; --tj-8: #FF7E1E; --tj-9: #9400A8; --tj-10: #D500B7; --tj-11: #26BFFD; --tj-12: #169777; --tj-13: #169200; --tj-14: #58B800; --tj-15: #A1A1A1; --tj-16: #A1A1A1; }
+[data-tj="dark"] { --tj-0: #8A8F94; --tj-1: #8A8F94; --tj-2: #8A8F94; --tj-3: #8FB0FF; --tj-4: #8C96FF; --tj-5: #6E78FF; --tj-6: #7C95F0; --tj-7: #FF6B6E; --tj-8: #FFA35C; --tj-9: #D76BEA; --tj-10: #FF6BE6; --tj-11: #6BD4FF; --tj-12: #43C9A6; --tj-13: #5BCB45; --tj-14: #8EDC45; --tj-15: #9AA0A6; --tj-16: #9AA0A6; }

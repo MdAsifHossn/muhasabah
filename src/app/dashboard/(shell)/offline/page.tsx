@@ -15,7 +15,7 @@ export default function OfflineQuranPage() {
         <span className="grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
           <WifiOff className="size-7" />
         </span>
-        <p className="text-base font-semibold text-foreground">নেট ছাড়া কুরআন পড়তে ও শুনতে মুহাসাবাহ অ্যাপ ব্যবহার করুন।</p>
+        <p className="text-base font-semibold text-foreground">নেট ছাড়া কুরআন পড়তে ও শুনতে আমলনামা অ্যাপ ব্যবহার করুন।</p>
         <AppDownloadLink className="mt-1" />
       </div>
     </div>

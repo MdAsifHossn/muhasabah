@@ -32,7 +32,9 @@ import { Sheet } from "@/components/quran/sheet";
 import { saveLastRead, useBookmarks, usePrefs } from "@/components/quran/storage";
 import { SurahHeader } from "@/components/quran/surah-header";
 import { TafsirSheet } from "@/components/quran/tafsir-sheet";
-import { readerThemeStyle } from "@/components/quran/themes";
+import { TajweedText, useTajweed, type TajweedLookup } from "@/components/quran/tajweed";
+import { getReaderTheme, readerThemeStyle } from "@/components/quran/themes";
+import { DEFAULT_TRANSLATION, isTranslationId } from "@/lib/quran-translations";
 import { pxToFontSize, RECITERS, type Mode, type QuranPayload, type QuranScript, type ReaderAyah } from "@/components/quran/types";
 import { bnNum, shortBanglaName, stripBismillah, SURAH_LIST } from "@/lib/quran";
 import { TOTAL_AYAHS } from "@/lib/quran-progress";
@@ -57,7 +59,8 @@ export function QuranReader({ mode, id, initialSurah, initialAyah, isLoggedIn }:
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const script: QuranScript = prefs.script === "uthmani" ? "uthmani" : "indopak";
-  const requestKey = `${mode}/${id}/${reciter}/${script}/${reload}`;
+  const translation = isTranslationId(prefs.translation) ? prefs.translation : DEFAULT_TRANSLATION;
+  const requestKey = `${mode}/${id}/${reciter}/${script}/${translation}/${reload}`;
   const [servedScript, setServedScript] = useState<QuranScript>(script);
 
   const [current, setCurrent] = useState<number | null>(null); // index into ayahs
@@ -79,7 +82,7 @@ export function QuranReader({ mode, id, initialSurah, initialAyah, isLoggedIn }:
   /* ── Load the surah / juz ─────────────────────────────────────────── */
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/quran/${mode}/${id}?reciter=${encodeURIComponent(reciter)}&script=${script}`, { signal: controller.signal })
+    fetch(`/api/quran/${mode}/${id}?reciter=${encodeURIComponent(reciter)}&script=${script}&translation=${encodeURIComponent(translation)}`, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error(String(response.status));
         return response.json() as Promise<QuranPayload>;
@@ -103,7 +106,7 @@ export function QuranReader({ mode, id, initialSurah, initialAyah, isLoggedIn }:
         if ((error as Error)?.name !== "AbortError") setFailedKey(requestKey);
       });
     return () => controller.abort();
-  }, [mode, id, reciter, script, requestKey]);
+  }, [mode, id, reciter, script, translation, requestKey]);
 
   const failed = failedKey === requestKey && ayahs.length === 0;
   const loading = ayahs.length === 0 && !failed;
@@ -379,6 +382,12 @@ export function QuranReader({ mode, id, initialSurah, initialAyah, isLoggedIn }:
     return result;
   }, [ayahs]);
 
+  // Tajweed colours (loaded per surah on demand; only while switched on).
+  const tajweedSurahs = useMemo(() => groups.map((group) => group.surah), [groups]);
+  const tajweedFor: TajweedLookup = useTajweed(tajweedSurahs, prefs.tajweed !== false, servedScript);
+  const readerTheme = getReaderTheme(prefs.theme);
+  const tajweedTone = readerTheme.id === "app" ? undefined : readerTheme.dark ? "dark" : "light";
+
   const surahMeta = mode === "surah" ? SURAH_LIST[id - 1] : null;
   const title = surahMeta ? shortBanglaName(surahMeta) : `পারা ${bnNum(id)}`;
   const subtitle = surahMeta
@@ -397,7 +406,7 @@ export function QuranReader({ mode, id, initialSurah, initialAyah, isLoggedIn }:
   const nextLabel = mode === "surah" ? (id < 114 ? shortBanglaName(SURAH_LIST[id]) : "") : `পারা ${bnNum(id + 1)}`;
 
   return (
-    <div style={readerThemeStyle(prefs.theme)} data-script={servedScript} className="min-h-dvh bg-background text-foreground">
+    <div style={readerThemeStyle(prefs.theme)} data-script={servedScript} data-tj={tajweedTone} className="min-h-dvh bg-background text-foreground">
       <audio
         ref={audioRef}
         preload="none"
@@ -493,7 +502,7 @@ export function QuranReader({ mode, id, initialSurah, initialAyah, isLoggedIn }:
                             current === index && "bg-primary-soft",
                           )}
                         >
-                          {ayah.arabic}
+                          <TajweedText text={ayah.arabic} spans={tajweedFor(ayah.surahNumber, ayah.numberInSurah)} />
                           <AyahEnd number={ayah.numberInSurah} />{" "}
                         </span>
                       ))}
@@ -524,6 +533,7 @@ export function QuranReader({ mode, id, initialSurah, initialAyah, isLoggedIn }:
                     <AyahCard
                       key={ayah.number}
                       ayah={ayah}
+                      spans={tajweedFor(ayah.surahNumber, ayah.numberInSurah)}
                       active={current === index}
                       playing={current === index && isPlaying}
                       showTranslation={view === "both"}
@@ -671,6 +681,7 @@ function ActionButton({ icon: Icon, label, onClick, className }: { icon: typeof 
 
 function AyahCard({
   ayah,
+  spans,
   active,
   playing,
   showTranslation,
@@ -683,6 +694,7 @@ function AyahCard({
   onMore,
 }: {
   ayah: ReaderAyah;
+  spans: number[] | null;
   active: boolean;
   playing: boolean;
   showTranslation: boolean;
@@ -729,7 +741,7 @@ function AyahCard({
         </button>
       </div>
       <p dir="rtl" lang="ar" className="quran-text mt-2 text-right" style={{ fontSize: arabicSize }}>
-        {ayah.arabic}
+        <TajweedText text={ayah.arabic} spans={spans} />
         <AyahEnd number={ayah.numberInSurah} />
       </p>
       {showTranslation && ayah.bangla ? (

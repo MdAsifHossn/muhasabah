@@ -16,7 +16,7 @@ function sanitizeGender(value: unknown): Gender {
 }
 
 export const auth = betterAuth({
-  appName: "Muhasabah",
+  appName: "Amalnama",
   // Local dev servers may move to another port when 3000 is busy.
   trustedOrigins:
     process.env.NODE_ENV === "development"

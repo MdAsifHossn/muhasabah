@@ -8,6 +8,7 @@ import type {
   ViewMode,
 } from "@/components/quran/types";
 import { RECITERS } from "@/components/quran/types";
+import { DEFAULT_TRANSLATION } from "@/lib/quran-translations";
 
 /**
  * Per-device Quran state in localStorage (works for guests too):
@@ -31,6 +32,10 @@ export type ReaderPrefs = {
   speed: number;
   /** Repeat each ayah this many times before moving on (1 = no repeat). */
   repeat: number;
+  /** Colour the tajweed rules in the Arabic text. */
+  tajweed: boolean;
+  /** Bangla translation id (see lib/quran-translations). */
+  translation: string;
 };
 
 export type LastRead = {
@@ -54,6 +59,8 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   reciter: RECITERS[0].id,
   speed: 1,
   repeat: 1,
+  tajweed: true,
+  translation: DEFAULT_TRANSLATION,
 };
 
 const KEYS = {

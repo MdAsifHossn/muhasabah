@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarRange, Printer } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 /** "মাস অনুযায়ী": any of the last 12 months of a member's khata. */
@@ -29,17 +30,11 @@ export function GridMonthPicker({ months, active, memberId }: { months: { key: s
   );
 }
 
-/** Prints / saves the khata as one A4 landscape page (the print stylesheet hides everything else). */
-export function PrintGridButton() {
+/** Opens the A4 portrait print sheet (7 / 14 / 30 days, start date, filled or empty form). */
+export function PrintGridButton({ memberId }: { memberId?: string }) {
   return (
-    <button type="button" onClick={() => {
-        try {
-          if (typeof window.print === "function") window.print();
-        } catch {
-          /* printing unavailable in this browser */
-        }
-      }} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-hairline-strong bg-surface px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary">
+    <Link href={`/dashboard/amalnama/print?days=7${memberId ? `&member=${memberId}` : ""}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-hairline-strong bg-surface px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary">
       <Printer className="size-4" /> প্রিন্ট / PDF
-    </button>
+    </Link>
   );
 }

@@ -22,11 +22,12 @@ const FONT_VARIABLES = [inter, bengali, bengaliSerif, naskh, scheherazade].map((
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  openGraph: { type: "website", locale: "bn_BD", siteName: "মুহাসাবাহ", title: "মুহাসাবাহ — আমল, কুরআন ও হাদীস", description: "প্রতিদিনের আমলনামা, আল-কুরআন, হাদীস ও উস্তাদের তত্ত্বাবধানে আত্মপর্যালোচনা।" },
-  title: { default: "মুহাসাবাহ — আমল, কুরআন ও হাদীস", template: "%s | মুহাসাবাহ" },
+  openGraph: { type: "website", locale: "bn_BD", images: [{ url: "/images/og-image.png", width: 1200, height: 630, alt: "আমলনামা" }], siteName: "আমলনামা", title: "আমলনামা — আমল, কুরআন ও হাদীস", description: "প্রতিদিনের আমলনামা, আল-কুরআন, হাদীস ও উস্তাদের তত্ত্বাবধানে আত্মপর্যালোচনা।" },
+  title: { default: "আমলনামা — আমল, কুরআন ও হাদীস", template: "%s | আমলনামা" },
   description: "প্রতিদিনের আমলনামা, আল-কুরআন, হাদীস ও উস্তাদের তত্ত্বাবধানে আত্মপর্যালোচনা।",
-  applicationName: "মুহাসাবাহ",
-  keywords: ["মুহাসাবাহ", "আমলনামা", "কুরআন", "হাদীস", "ইসলাম"],
+  applicationName: "আমলনামা",
+  keywords: ["আমলনামা", "কুরআন", "হাদীস", "ইসলাম"],
+  twitter: { card: "summary_large_image", images: ["/images/og-image.png"] },
   formatDetection: { telephone: false },
   icons: {
     icon: [

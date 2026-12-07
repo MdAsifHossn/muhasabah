@@ -1,4 +1,4 @@
-/* Muhasabah: retired service worker.
+/* Amalnama: retired service worker.
  *
  * The website is no longer a PWA. Phones that still run the old worker fetch this file, which immediately deletes
  * every cache it created, unregisters itself and reloads open tabs so nothing stale stays behind.
