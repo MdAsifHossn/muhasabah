@@ -43,3 +43,45 @@ export async function POST(request: Request) {
   }
   return Response.json({ ok: true });
 }
+
+/** The three counters every client needs after a change. */
+async function counters(userId: string) {
+  const viewerRow = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, amalAdmin: true } });
+  const unreadFilter = { userId, OR: [{ readAt: null }, { readAt: { isSet: false } }] };
+  const [unread, notificationsUnread, messagesUnread] = await Promise.all([
+    prisma.notification.count({ where: unreadFilter }),
+    prisma.notification.count({ where: { ...unreadFilter, kind: { not: "MESSAGE" } } }),
+    viewerRow ? getUnreadCountFor(viewerRow) : Promise.resolve(0),
+  ]);
+  return { unread, notificationsUnread, messagesUnread };
+}
+
+/**
+ * DELETE { id } removes one of the caller's own notifications, DELETE { all: true } all of them.
+ * Always scoped to the signed-in user — another user's notification can never be deleted.
+ * A browser request that names a different Origin than this site is refused (cross-site delete).
+ */
+export async function DELETE(request: Request) {
+  const userId = await currentUserId(request);
+  if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (origin && host) {
+    let originHost = "";
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      /* malformed Origin → refused below */
+    }
+    if (originHost !== host) return Response.json({ error: "forbidden" }, { status: 403 });
+  }
+  const body = (await request.json().catch(() => null)) as { id?: unknown; all?: unknown } | null;
+  if (body?.all === true) {
+    await prisma.notification.deleteMany({ where: { userId } });
+  } else if (typeof body?.id === "string" && objectId.test(body.id)) {
+    await prisma.notification.deleteMany({ where: { id: body.id, userId } });
+  } else {
+    return Response.json({ error: "bad request" }, { status: 400 });
+  }
+  return Response.json({ ok: true, ...(await counters(userId)) });
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CheckCheck, ClipboardCheck, Flame, Megaphone, MessageCircle, MessageSquareHeart, MessagesSquare } from "lucide-react";
+import { Bell, CheckCheck, ClipboardCheck, Flame, Megaphone, MessageCircle, MessageSquareHeart, MessagesSquare, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -87,6 +87,32 @@ export function NotificationBell() {
     router.push(item.href);
   }
 
+  async function remove(payload: { id?: string; all?: boolean }) {
+    try {
+      const response = await fetch("/api/notifications", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!response.ok) return;
+      const data = (await response.json()) as { notificationsUnread?: number; unread?: number; messagesUnread?: number };
+      setUnread(data.notificationsUnread ?? data.unread ?? 0);
+      setMessagesUnread(data.messagesUnread ?? 0);
+    } catch {
+      /* best effort — the next poll corrects the numbers */
+    }
+  }
+
+  function removeItem(item: Item) {
+    setItems((list) => list.filter((entry) => entry.id !== item.id));
+    // Instant: an unread, non-message entry leaves the bell count at once (the server's numbers follow).
+    if (!item.readAt && item.kind !== "MESSAGE") setUnread((count) => Math.max(0, count - 1));
+    void remove({ id: item.id }).then(() => load());
+  }
+
+  function removeAll() {
+    if (!window.confirm("সব নোটিফিকেশন মুছে ফেলবেন? এটি ফেরানো যাবে না।")) return;
+    setItems([]);
+    setUnread(0);
+    void remove({ all: true });
+  }
+
   function readAll() {
     setItems((list) => list.map((entry) => ({ ...entry, readAt: entry.readAt ?? new Date().toISOString() })));
     setUnread(0);
@@ -126,6 +152,9 @@ export function NotificationBell() {
           <button type="button" onClick={readAll} disabled={unread === 0} className="inline-flex items-center gap-1 text-xs font-semibold text-primary disabled:opacity-40">
             <CheckCheck className="size-3.5" /> সব পড়া হয়েছে
           </button>
+          <button type="button" onClick={removeAll} disabled={items.length === 0} className="inline-flex items-center gap-1 text-xs font-semibold text-danger disabled:opacity-40">
+            <Trash2 className="size-3.5" /> সব মুছুন
+          </button>
         </div>
         <ul className="no-scrollbar max-h-[22rem] overflow-y-auto overscroll-contain">
           {items.length === 0 ? (
@@ -134,8 +163,8 @@ export function NotificationBell() {
             items.map((item) => {
               const meta = ICONS[item.kind] ?? ICONS.NOTICE;
               return (
-                <li key={item.id}>
-                  <button type="button" onClick={() => openItem(item)} className={cn("flex w-full items-start gap-3 border-b border-hairline px-4 py-3 text-left transition last:border-0 hover:bg-muted/60", !item.readAt && "bg-primary-soft/50")}>
+                <li key={item.id} className="relative">
+                  <button type="button" onClick={() => openItem(item)} className={cn("flex w-full items-start gap-3 border-b border-hairline px-4 py-3 text-left transition last:border-0 hover:bg-muted/60 pr-10", !item.readAt && "bg-primary-soft/50")}>
                     <span className={cn("mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg", meta.tone)}>
                       <meta.icon className="size-[18px]" />
                     </span>
@@ -147,6 +176,9 @@ export function NotificationBell() {
                       <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{item.body}</span>
                       <span className="mt-1 block text-[11px] text-subtle-foreground">{ago(item.createdAt)}</span>
                     </span>
+                  </button>
+                  <button type="button" onClick={() => removeItem(item)} aria-label="নোটিফিকেশন মুছুন" className="absolute right-2 top-2 grid size-7 place-items-center rounded-md text-subtle-foreground transition hover:bg-muted hover:text-danger">
+                    <X className="size-4" />
                   </button>
                 </li>
               );
