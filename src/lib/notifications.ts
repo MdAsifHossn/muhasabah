@@ -56,16 +56,14 @@ async function activeReviewerIds(exceptId?: string) {
   return reviewers.map((user) => user.id);
 }
 
-export async function notifyNewMessage(input: { memberId: string; senderId: string; senderName: string; fromStaff: boolean; fromUstadh?: boolean; body: string }) {
+/** A private message: only the other person of the two-person conversation is notified (one entry per conversation). */
+export async function notifyNewMessage(input: { conversationId: string; recipientId: string; senderId: string; senderName: string; body: string }) {
   try {
-    const draft = { kind: "MESSAGE" as const, body: preview(input.body) };
-    if (input.fromStaff) {
-      const title = input.fromUstadh === false ? `${input.senderName} (অ্যাডমিন) বার্তা পাঠিয়েছেন` : "উস্তাদজির নতুন বার্তা";
-      await upsertFor([input.memberId], { ...draft, title, href: "/dashboard/messages" }, () => `thread:${input.memberId}:staff`);
-    } else {
-      const staffIds = await activeReviewerIds(input.senderId);
-      await upsertFor(staffIds, { ...draft, title: `${input.senderName} বার্তা পাঠিয়েছেন`, href: `/dashboard/ustad/messages/${input.memberId}` }, () => `thread:${input.memberId}:member`);
-    }
+    await upsertFor(
+      [input.recipientId],
+      { kind: "MESSAGE", title: `${input.senderName} বার্তা পাঠিয়েছেন`, body: preview(input.body), href: `/dashboard/messages/${input.senderId}` },
+      (userId) => `dm:${input.conversationId}:${userId}`,
+    );
   } catch (error) {
     console.error("notifyNewMessage failed", error);
   }
@@ -91,7 +89,7 @@ export async function notifyStreakMilestone(input: { memberId: string; memberNam
     const bnDays = input.streak.toLocaleString("bn-BD");
     await upsertFor(
       await activeStaffIds(input.memberId),
-      { kind: "STREAK", title: `${input.memberName} — টানা ${bnDays} দিন ${input.label}`, body: `পাঁচ ওয়াক্তেই ${input.label} ধরে রেখে ${bnDays} দিন পূর্ণ করেছেন। মাশাআল্লাহ — একটু উৎসাহ দিন।`, href: `/dashboard/ustad/messages/${input.memberId}` },
+      { kind: "STREAK", title: `${input.memberName} — টানা ${bnDays} দিন ${input.label}`, body: `পাঁচ ওয়াক্তেই ${input.label} ধরে রেখে ${bnDays} দিন পূর্ণ করেছেন। মাশাআল্লাহ — একটু উৎসাহ দিন।`, href: `/dashboard/messages/${input.memberId}` },
       () => `streak:${input.memberId}:${input.streak}`,
     );
   } catch (error) {

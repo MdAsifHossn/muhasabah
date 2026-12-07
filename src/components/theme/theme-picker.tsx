@@ -5,16 +5,16 @@ import { Check } from "lucide-react";
 import { GROUP_LABELS, THEMES, type ThemeGroup, type ThemeInfo } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
-const ORDER: ThemeGroup[] = ["mono", "dark", "light", "special"];
+const ORDER: ThemeGroup[] = ["cute", "dark", "light", "special", "mono"];
 
 /** Hand-picked, well-balanced themes (strong text contrast, clear buttons) with a one-line reason each. */
 const RECOMMENDED: { id: string; why: string }[] = [
-  { id: "noor-dark", why: "ডিফল্ট — চোখে আরামদায়ক গাঢ় সবুজাভ নীল" },
-  { id: "midnight-blue", why: "রাতে পড়ার জন্য সেরা, নীল ও সোনালি বাটন" },
-  { id: "emerald-night", why: "পান্না সবুজ — ইসলামী পরিবেশের সাথে মানানসই" },
-  { id: "noor-light", why: "দিনের আলোয় পরিষ্কার ও পেশাদার চেহারা" },
-  { id: "sky-blue", why: "হালকা আকাশি — সতেজ ও আধুনিক" },
-  { id: "ivory-sand", why: "বইয়ের পাতার মতো উষ্ণ, দীর্ঘ পাঠে আরাম" },
+  { id: "galaxy", why: "রাতে সুন্দর, বেগুনি ও নীল" },
+  { id: "cotton-candy", why: "হালকা গোলাপি, কিউট" },
+  { id: "noor-dark", why: "ব্র্যান্ডের সবুজাভ নীল, ডিফল্ট" },
+  { id: "bubble-mint", why: "সতেজ পুদিনা সবুজ" },
+  { id: "midnight-blue", why: "রাতে পড়ার জন্য আরামদায়ক" },
+  { id: "sky-blue", why: "দিনের আলোয় পরিষ্কার" },
 ];
 
 /** A tiny page mock in the theme's own colours. */

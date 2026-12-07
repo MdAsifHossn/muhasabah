@@ -125,13 +125,16 @@ model User {
   commentsReceived AmalComment[]    @relation("AmalCommentMember")
   commentsWritten  AmalComment[]    @relation("AmalCommentAuthor")
 
-  quranProgress QuranProgress?
-  announcements Announcement[]
-  notifications Notification[]
-  pushSubscriptions PushSubscription[]
-  fcmTokens     FcmToken[]
-  messageThread Message[]      @relation("MessageThread")
-  messagesSent  Message[]      @relation("MessageSender")
+  quranProgress      QuranProgress?
+  announcements      Announcement[]
+  notifications      Notification[]
+  pushSubscriptions  PushSubscription[]
+  fcmTokens          FcmToken[]
+  messageThread      Message[]          @relation("MessageThread")
+  messagesSent       Message[]          @relation("MessageSender")
+  conversationsA     Conversation[]     @relation("ConversationA")
+  conversationsB     Conversation[]     @relation("ConversationB")
+  directMessagesSent DirectMessage[]    @relation("DirectMessageSender")
 
   groupsCreated    ChatGroup[]    @relation("GroupCreator")
   groupMemberships GroupMember[]
@@ -506,6 +509,40 @@ model Message {
 
   @@index([memberId, createdAt])
   @@index([readByStaff, createdAt])
+}
+
+/// A private conversation between exactly two users. userAId is always the smaller id, so a pair has one row.
+model Conversation {
+  id            String          @id @default(auto()) @map("_id") @db.ObjectId
+  userAId       String          @db.ObjectId
+  userA         User            @relation("ConversationA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId       String          @db.ObjectId
+  userB         User            @relation("ConversationB", fields: [userBId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime        @default(now())
+  aLastReadAt   DateTime?
+  bLastReadAt   DateTime?
+  createdAt     DateTime        @default(now())
+  messages      DirectMessage[]
+
+  @@unique([userAId, userBId])
+  @@index([userAId, lastMessageAt])
+  @@index([userBId, lastMessageAt])
+}
+
+model DirectMessage {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  conversationId String       @db.ObjectId
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String       @db.ObjectId
+  sender         User         @relation("DirectMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  replyToId      String?      @db.ObjectId
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([createdAt])
 }
 
 /// One row per Android app device (Firebase Cloud Messaging token) of a signed-in user.

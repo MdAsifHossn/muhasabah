@@ -175,6 +175,14 @@ export async function deleteManagedUser(userId: string): Promise<UserActionResul
     await prisma.amalItem.updateMany({ where: { createdById: user.id }, data: { createdById: session.user.id } });
     // Delete the member's own message thread and any messages they sent.
     await prisma.message.deleteMany({ where: { OR: [{ memberId: user.id }, { senderId: user.id }] } });
+    const conversations = await prisma.conversation.findMany({ where: { OR: [{ userAId: user.id }, { userBId: user.id }] }, select: { id: true } });
+    if (conversations.length) {
+      const ids = conversations.map((item) => item.id);
+      const messageIds = (await prisma.directMessage.findMany({ where: { conversationId: { in: ids } }, select: { id: true } })).map((item) => item.id);
+      if (messageIds.length) await prisma.messageReaction.deleteMany({ where: { kind: "DM", messageId: { in: messageIds } } });
+      await prisma.directMessage.deleteMany({ where: { conversationId: { in: ids } } });
+      await prisma.conversation.deleteMany({ where: { id: { in: ids } } });
+    }
     await prisma.bookReadingLog.deleteMany({ where: { userId: user.id } });
     await prisma.book.deleteMany({ where: { userId: user.id } });
     await prisma.ustadhReview.deleteMany({ where: { OR: [{ memberId: user.id }, { reviewerId: user.id }] } });

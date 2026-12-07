@@ -1,27 +1,20 @@
-import { auth } from "@/lib/auth";
-import { canAccessThread, getThreadMessages, getUnreadCountFor, markThreadRead } from "@/lib/messages";
-import { isStaffRole } from "@/lib/permissions";
-import { prisma } from "@/lib/prisma";
+import { apiViewer, noStore, unauthorized } from "@/lib/api-viewer";
+import { findConversation, getConversationMessages, getUnreadCountFor, legacyStaffPeerId, markConversationRead, objectIdPattern } from "@/lib/messages";
+import { isMessageStaff } from "@/lib/permissions";
 
 /**
- * Chat polling endpoint: GET /api/messages?member=<id>
- * Members omit `member` (always their own thread). Returns the thread and
- * marks the other side's messages read (the viewer has the thread open).
+ * LEGACY (app 2.3 and older pages): GET /api/messages?member=<id>.
+ * Now served from the two-person conversations: staff name the other person, an ordinary member always gets the
+ * conversation with the first active Ustadhji. New clients use /api/messages/with/<userId>.
  */
 export async function GET(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session?.user || !session.user.isActive) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const fresh = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true, isActive: true } });
-  if (!fresh?.isActive) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const viewer = { id: session.user.id, role: fresh.role };
-
+  const viewer = await apiViewer(request);
+  if (!viewer) return unauthorized();
   const requested = new URL(request.url).searchParams.get("member");
-  const memberId = isStaffRole(viewer.role) ? requested : viewer.id;
-  if (!memberId || !/^[a-f\d]{24}$/i.test(memberId) || !canAccessThread(memberId, viewer)) {
-    return Response.json({ error: "forbidden" }, { status: 403 });
-  }
-
-  await markThreadRead(memberId, viewer);
-  const [messages, unread] = await Promise.all([getThreadMessages(memberId, viewer), getUnreadCountFor(viewer)]);
-  return Response.json({ messages, unread }, { headers: { "Cache-Control": "no-store" } });
+  const peerId = isMessageStaff(viewer) && requested && objectIdPattern.test(requested) && requested !== viewer.id ? requested : await legacyStaffPeerId();
+  if (!peerId || peerId === viewer.id) return Response.json({ messages: [], unread: await getUnreadCountFor(viewer) }, { headers: noStore });
+  const conversation = await findConversation(viewer.id, peerId);
+  if (conversation) await markConversationRead(conversation, viewer.id);
+  const [messages, unread] = await Promise.all([conversation ? getConversationMessages(conversation, viewer) : Promise.resolve([]), getUnreadCountFor(viewer)]);
+  return Response.json({ messages, unread }, { headers: noStore });
 }

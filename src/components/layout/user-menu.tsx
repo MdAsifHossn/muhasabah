@@ -177,8 +177,8 @@ export function UserMenu({
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="h-10 rounded-lg">
-          <Link href={isStaff ? "/dashboard/ustad/messages" : "/dashboard/messages"}>
-            {isStaff ? <UsersRound /> : <MessagesSquare />} {isStaff ? "সদস্যদের বার্তা" : "উস্তাদজিকে বার্তা"}
+          <Link href="/dashboard/messages">
+            <MessagesSquare /> বার্তা
           </Link>
         </DropdownMenuItem>
         {amalAdmin && !isStaff ? (

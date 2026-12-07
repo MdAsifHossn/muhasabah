@@ -12,7 +12,7 @@ let lastRun = 0;
 export async function purgeOldChat() {
   const cutoff = new Date(Date.now() - CHAT_RETENTION_DAYS * 86_400_000);
   const [direct, group] = await Promise.all([
-    prisma.message.findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take: BATCH }),
+    prisma.directMessage.findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take: BATCH }),
     prisma.groupMessage.findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take: BATCH }),
   ]);
   const directIds = direct.map((row) => row.id);
@@ -20,7 +20,7 @@ export async function purgeOldChat() {
   const [reactionsDm, reactionsGroup, messages, groupMessages, notifications] = await Promise.all([
     directIds.length ? prisma.messageReaction.deleteMany({ where: { kind: "DM", messageId: { in: directIds } } }) : { count: 0 },
     groupIds.length ? prisma.messageReaction.deleteMany({ where: { kind: "GROUP", messageId: { in: groupIds } } }) : { count: 0 },
-    directIds.length ? prisma.message.deleteMany({ where: { id: { in: directIds } } }) : { count: 0 },
+    directIds.length ? prisma.directMessage.deleteMany({ where: { id: { in: directIds } } }) : { count: 0 },
     groupIds.length ? prisma.groupMessage.deleteMany({ where: { id: { in: groupIds } } }) : { count: 0 },
     prisma.notification.deleteMany({ where: { createdAt: { lt: cutoff } } }),
   ]);

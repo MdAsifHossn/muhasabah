@@ -8,7 +8,7 @@ import { actionError } from "@/lib/action-error";
 import { canManageGroups, GROUP_MEMBER_LIMIT, getGroupMessages, isGroupMember } from "@/lib/chat-groups";
 import { isReactionEmoji, loadReactions, previewText, type MessageKind } from "@/lib/chat-shared";
 import type { ChatMessage } from "@/lib/messages";
-import { canAccessThread } from "@/lib/messages";
+import { isParticipant } from "@/lib/messages";
 import { notifyGroupAdded, notifyGroupMessage } from "@/lib/notifications";
 import { requireUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -225,8 +225,8 @@ export async function toggleReaction(input: { kind: MessageKind; messageId: stri
   if ((kind !== "DM" && kind !== "GROUP") || !objectId.safeParse(messageId).success || !isReactionEmoji(emoji)) throw actionError(400, "প্রতিক্রিয়া সঠিক নয়।");
 
   if (kind === "DM") {
-    const message = await prisma.message.findUnique({ where: { id: messageId }, select: { memberId: true, deletedAt: true } });
-    if (!message || message.deletedAt || !canAccessThread(message.memberId, { id: session.user.id, role: session.user.role })) throw actionError(404, "বার্তাটি পাওয়া যায়নি।");
+    const message = await prisma.directMessage.findUnique({ where: { id: messageId }, select: { deletedAt: true, conversation: { select: { userAId: true, userBId: true } } } });
+    if (!message || message.deletedAt || !isParticipant(message.conversation, session.user.id)) throw actionError(404, "বার্তাটি পাওয়া যায়নি।");
   } else {
     const message = await prisma.groupMessage.findUnique({ where: { id: messageId }, select: { groupId: true, deletedAt: true } });
     if (!message || message.deletedAt) throw actionError(404, "বার্তাটি পাওয়া যায়নি।");

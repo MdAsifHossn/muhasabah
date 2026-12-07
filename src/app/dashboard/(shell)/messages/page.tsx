@@ -1,27 +1,25 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
-import { ChatThread } from "@/components/chat/chat-thread";
-import { getThreadMessages, markThreadRead } from "@/lib/messages";
-import { isStaffRole, requireUser } from "@/lib/permissions";
+import { ConversationList } from "@/components/chat/conversation-list";
+import { Badge } from "@/components/ui/badge";
+import { listConversations } from "@/lib/messages";
+import { requireUser } from "@/lib/permissions";
 
-export const metadata: Metadata = { title: "উস্তাদজির সাথে কথা" };
+export const metadata: Metadata = { title: "বার্তা" };
 
-/** Member's private thread with the Ustadh team. Staff use the inbox instead. */
-export default async function MemberMessagesPage() {
+/** Your own private conversations (two people each). */
+export default async function MessagesPage() {
   const session = await requireUser();
-  if (isStaffRole(session.user.role)) redirect("/dashboard/ustad/messages");
-  const viewer = { id: session.user.id, role: session.user.role };
-  await markThreadRead(viewer.id, viewer);
-  const messages = await getThreadMessages(viewer.id, viewer);
+  const conversations = await listConversations({ id: session.user.id, role: session.user.role, amalAdmin: session.user.amalAdmin });
+  const unread = conversations.reduce((sum, item) => sum + item.unread, 0);
 
   return (
-    <ChatThread
-      memberId={null}
-      initialMessages={messages}
-      title="উস্তাদজির সাথে কথা"
-      subtitle="আপনার বার্তা শুধু উস্তাদজি দেখতে পারেন"
-      isStaffView={false}
-    />
+    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold lg:text-2xl">বার্তা</h1>
+        {unread ? <Badge>{unread.toLocaleString("bn-BD")}টি নতুন</Badge> : <Badge variant="secondary">সব পড়া হয়েছে</Badge>}
+      </div>
+      <ConversationList conversations={conversations} />
+    </div>
   );
 }

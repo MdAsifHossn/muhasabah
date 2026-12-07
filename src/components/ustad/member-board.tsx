@@ -42,7 +42,7 @@ function MemberOptions({ member, readOnly }: { member: BoardMember; readOnly: bo
         <Link href={`/dashboard/amalnama/grid?member=${member.id}&days=30`} className={item}><LayoutGrid className="size-4 text-primary" /> ৩০ দিনের গ্রিড</Link>
         {readOnly ? null : (
           <>
-            <Link href={`/dashboard/ustad/messages?member=${member.id}`} className={item}><MessageSquarePlus className="size-4 text-primary" /> বার্তা পাঠান</Link>
+            <Link href={`/dashboard/messages/${member.id}`} className={item}><MessageSquarePlus className="size-4 text-primary" /> বার্তা পাঠান</Link>
             <Link href={`/dashboard/ustad/reviews?member=${member.id}`} className={item}><PenLine className="size-4 text-primary" /> রিভিউ লিখুন</Link>
           </>
         )}

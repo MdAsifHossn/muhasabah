@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { getUnreadCountFor } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
 
 const objectId = /^[a-f\d]{24}$/i;
@@ -15,11 +16,16 @@ async function currentUserId(request: Request) {
 export async function GET(request: Request) {
   const userId = await currentUserId(request);
   if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const [items, unread] = await Promise.all([
+  const viewerRow = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, amalAdmin: true } });
+  const unreadFilter = { userId, OR: [{ readAt: null }, { readAt: { isSet: false } }] };
+  const [items, unread, notificationsUnread, messagesUnread] = await Promise.all([
     prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, kind: true, title: true, body: true, href: true, readAt: true, createdAt: true } }),
-    prisma.notification.count({ where: { userId, OR: [{ readAt: null }, { readAt: { isSet: false } }] } }),
+    prisma.notification.count({ where: unreadFilter }),
+    // Bell number without private-message entries (those have their own icon / count).
+    prisma.notification.count({ where: { ...unreadFilter, kind: { not: "MESSAGE" } } }),
+    viewerRow ? getUnreadCountFor(viewerRow) : Promise.resolve(0),
   ]);
-  return Response.json({ items, unread }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ items, unread, notificationsUnread, messagesUnread }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** POST { id } marks one read, POST { all: true } marks everything read. Only ever touches the caller's own rows. */

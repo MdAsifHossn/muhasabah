@@ -84,3 +84,29 @@ export async function requireReviewer() {
   if (!canReview(session.user)) redirect("/dashboard");
   return session;
 }
+
+type Person = { id?: string; role?: unknown; amalAdmin?: boolean | null };
+
+/** Ustadhji or an আমল-অ্যাডমিন — the only people an ordinary member may message directly. */
+export function isMessageStaff(user: Person): boolean {
+  return isStaffRole(user.role) || isAmalAdmin(user);
+}
+
+/**
+ * Who may START or CONTINUE a private conversation: Ustadhji and আমল-অ্যাডমিন → any active user;
+ * an ordinary member → only Ustadhji and আমল-অ্যাডমিন. (Both sides must be active; never yourself.)
+ */
+export function canMessage(sender: Person & { id: string }, recipient: Person & { id: string; isActive?: boolean | null }): boolean {
+  if (sender.id === recipient.id) return false;
+  if (recipient.isActive === false) return false;
+  if (isMessageStaff(sender)) return true;
+  return isMessageStaff(recipient);
+}
+
+export const MESSAGE_NOT_ALLOWED = "আপনি শুধু উস্তাদজি বা অ্যাডমিনকে বার্তা দিতে পারবেন।";
+
+export function roleLabel(user: Person): string {
+  if (isStaffRole(user.role)) return "উস্তাদজি";
+  if (isAmalAdmin(user)) return "অ্যাডমিন";
+  return "সদস্য";
+}

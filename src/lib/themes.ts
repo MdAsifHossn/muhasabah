@@ -1,12 +1,12 @@
 /**
- * Site themes: 2 black & white (flat, no gradient) + 15 dark + 15 light + 10 special = 42. Ustadhji picks ONE for the whole site.
+ * Site themes (same ids, names, colours and groups as the Android app's ME_THEMES): 2 black & white (flat) + 8 cute + 15 dark + 15 light + 10 special = 50. Ustadhji picks ONE for the whole site.
  *
  * Each theme is only a handful of colours. The full token set (cards, borders, muted text, soft tints,
  * hero gradient, page wash …) is derived from them with CSS `color-mix`, so every theme is consistent
  * and the generated CSS stays small. The two "noor" defaults use the base tokens in globals.css as they are.
  */
 export type ThemeMode = "light" | "dark";
-export type ThemeGroup = "mono" | "dark" | "light" | "special";
+export type ThemeGroup = "mono" | "cute" | "dark" | "light" | "special";
 
 type Spec = {
   id: string;
@@ -34,50 +34,60 @@ const SPECS: Spec[] = [
   { id: "mono-dark", name: "ব্ল্যাক — সম্পূর্ণ কালো", mode: "dark", group: "mono", bg: "#000000", card: "#050505", primary: "#ffffff", accent: "#bdbdbd", fg: "#f5f5f5", onPrimary: "#000000", active: "#ffffff", activeFg: "#000000", mono: true },
   { id: "mono-light", name: "হোয়াইট — সম্পূর্ণ সাদা", mode: "light", group: "mono", bg: "#ffffff", card: "#ffffff", primary: "#0a0a0a", accent: "#4a4a4a", fg: "#0a0a0a", onPrimary: "#ffffff", mono: true },
 
-  /* ── dark (15; the first is the default look) ── */
-  { id: "noor-dark", name: "নূর (ডিফল্ট)", mode: "dark", group: "dark", bg: "#0a1a1c", card: "#102427", primary: "#5fc4c0", accent: "#f4f1ea" },
-  { id: "midnight-blue", name: "মধ্যরাতের নীল", mode: "dark", group: "dark", bg: "#0b1020", card: "#121a30", primary: "#6ea8ff", accent: "#f2c96b" },
-  { id: "emerald-night", name: "পান্না রাত", mode: "dark", group: "dark", bg: "#07130f", card: "#0d1f19", primary: "#3ddc97", accent: "#e8c468" },
-  { id: "royal-purple", name: "রাজকীয় বেগুনি", mode: "dark", group: "dark", bg: "#120b1f", card: "#1b1230", primary: "#b794f6", accent: "#f6c177" },
-  { id: "crimson-night", name: "রক্তিম রাত", mode: "dark", group: "dark", bg: "#1a0b0f", card: "#261319", primary: "#ff6b81", accent: "#f4c06a" },
-  { id: "amber-dusk", name: "সন্ধ্যার অ্যাম্বার", mode: "dark", group: "dark", bg: "#17110a", card: "#231a10", primary: "#ffb347", accent: "#7fd6c2" },
-  { id: "ocean-deep", name: "গভীর সাগর", mode: "dark", group: "dark", bg: "#061a24", card: "#0b2735", primary: "#38bdf8", accent: "#fbbf24" },
-  { id: "forest-night", name: "বনের রাত", mode: "dark", group: "dark", bg: "#0a140b", card: "#111f13", primary: "#7bd88f", accent: "#e6c86e" },
-  { id: "rose-noir", name: "গোলাপি নোয়ার", mode: "dark", group: "dark", bg: "#1a0d17", card: "#26141f", primary: "#f472b6", accent: "#fcd34d" },
-  { id: "slate-steel", name: "ইস্পাত ধূসর", mode: "dark", group: "dark", bg: "#0f1216", card: "#171c22", primary: "#8aa4c8", accent: "#e2b55a" },
-  { id: "copper-dark", name: "তামার আভা", mode: "dark", group: "dark", bg: "#160e0a", card: "#22150f", primary: "#e8946a", accent: "#8bd3c7" },
-  { id: "teal-coral", name: "টিল ও প্রবাল", mode: "dark", group: "dark", bg: "#071a1a", card: "#0d2a2a", primary: "#2dd4bf", accent: "#ff8f70" },
-  { id: "indigo-gold", name: "ইন্ডিগো ও সোনা", mode: "dark", group: "dark", bg: "#0c0f26", card: "#141a3a", primary: "#818cf8", accent: "#fbbf24" },
-  { id: "mocha", name: "মোকা", mode: "dark", group: "dark", bg: "#14100d", card: "#1f1813", primary: "#d4a373", accent: "#a3c9a8" },
-  { id: "aurora", name: "অরোরা", mode: "dark", group: "dark", bg: "#08121c", card: "#0f1d2b", primary: "#5eead4", accent: "#c084fc" },
+  /* ── cute 3D soft (rounder corners, candy hero, puffy shadows) ── */
+  { id: "cotton-candy", name: "কটন ক্যান্ডি", mode: "light", group: "cute", bg: "#fdf2f8", card: "#ffffff", primary: "#ec4899", accent: "#8b5cf6" },
+  { id: "bubble-mint", name: "বাবল মিন্ট", mode: "light", group: "cute", bg: "#ecfdf5", card: "#ffffff", primary: "#10b981", accent: "#38bdf8" },
+  { id: "sky-candy", name: "আকাশ ক্যান্ডি", mode: "light", group: "cute", bg: "#eef2ff", card: "#ffffff", primary: "#6366f1", accent: "#22d3ee" },
+  { id: "peach-puff", name: "পীচ পাফ", mode: "light", group: "cute", bg: "#fff4ed", card: "#ffffff", primary: "#f97362", accent: "#f472b6" },
+  { id: "lilac-dream", name: "লাইলাক স্বপ্ন", mode: "light", group: "cute", bg: "#f5f3ff", card: "#ffffff", primary: "#8b5cf6", accent: "#f472b6" },
+  { id: "galaxy", name: "গ্যালাক্সি", mode: "dark", group: "cute", bg: "#06051a", card: "#100e28", primary: "#a78bfa", accent: "#22d3ee" },
+  { id: "night-sakura", name: "রাতের সাকুরা", mode: "dark", group: "cute", bg: "#0d0610", card: "#1a0e1d", primary: "#f9a8d4", accent: "#a78bfa" },
+  { id: "jelly-ocean", name: "জেলি সাগর", mode: "dark", group: "cute", bg: "#03101a", card: "#0a1c2b", primary: "#2dd4bf", accent: "#f472b6" },
 
-  /* ── light (15; the first is the default look) ── */
-  { id: "noor-light", name: "নূর (ডিফল্ট)", mode: "light", group: "light", bg: "#eef5f2", card: "#ffffff", primary: "#0f5257", accent: "#a5761a" },
-  { id: "ivory-sand", name: "হাতির দাঁত ও বালি", mode: "light", group: "light", bg: "#f8f3e8", card: "#fffdf8", primary: "#7c4a12", accent: "#1f7a6d" },
-  { id: "sky-blue", name: "আকাশি", mode: "light", group: "light", bg: "#eef5fc", card: "#ffffff", primary: "#1d5fb8", accent: "#e0912f" },
+  /* ── dark (the first is the default look) ── */
+  { id: "noor-dark", name: "নূর", mode: "dark", group: "dark", bg: "#060a0b", card: "#0e1516", primary: "#5fc4c0", accent: "#a78bfa" },
+  { id: "midnight-blue", name: "মধ্যরাতের নীল", mode: "dark", group: "dark", bg: "#05080f", card: "#0d1322", primary: "#6ea8ff", accent: "#f472b6" },
+  { id: "emerald-night", name: "পান্না রাত", mode: "dark", group: "dark", bg: "#040a07", card: "#0b1611", primary: "#3ddc97", accent: "#67e8f9" },
+  { id: "royal-purple", name: "রাজকীয় বেগুনি", mode: "dark", group: "dark", bg: "#0a0612", card: "#140d22", primary: "#b794f6", accent: "#f9a8d4" },
+  { id: "crimson-night", name: "রক্তিম রাত", mode: "dark", group: "dark", bg: "#0d0608", card: "#190d11", primary: "#ff6b81", accent: "#93c5fd" },
+  { id: "amber-dusk", name: "সন্ধ্যার কমলা", mode: "dark", group: "dark", bg: "#0d0906", card: "#18120c", primary: "#ff9f5a", accent: "#7fd6c2" },
+  { id: "ocean-deep", name: "গভীর সাগর", mode: "dark", group: "dark", bg: "#031017", card: "#0a1c27", primary: "#38bdf8", accent: "#34d399" },
+  { id: "forest-night", name: "বনের রাত", mode: "dark", group: "dark", bg: "#050b06", card: "#0d180f", primary: "#7bd88f", accent: "#93c5fd" },
+  { id: "rose-noir", name: "গোলাপি নোয়ার", mode: "dark", group: "dark", bg: "#0e070c", card: "#1a0e17", primary: "#f472b6", accent: "#c4b5fd" },
+  { id: "slate-steel", name: "ইস্পাত ধূসর", mode: "dark", group: "dark", bg: "#08090b", card: "#121519", primary: "#8aa4c8", accent: "#5eead4" },
+  { id: "copper-dark", name: "তামার আভা", mode: "dark", group: "dark", bg: "#0d0806", card: "#19110c", primary: "#e8946a", accent: "#8bd3c7" },
+  { id: "teal-coral", name: "টিল ও প্রবাল", mode: "dark", group: "dark", bg: "#041010", card: "#0a1e1e", primary: "#2dd4bf", accent: "#ff8f70" },
+  { id: "indigo-gold", name: "ইন্ডিগো ও গোলাপি", mode: "dark", group: "dark", bg: "#070917", card: "#10142c", primary: "#818cf8", accent: "#f0abfc" },
+  { id: "mocha", name: "মোকা", mode: "dark", group: "dark", bg: "#0c0a08", card: "#18130f", primary: "#d4a373", accent: "#a3c9a8" },
+  { id: "aurora", name: "অরোরা", mode: "dark", group: "dark", bg: "#040a10", card: "#0c1520", primary: "#5eead4", accent: "#c084fc" },
+
+  /* ── light (the first is the default look) ── */
+  { id: "noor-light", name: "নূর", mode: "light", group: "light", bg: "#eef5f2", card: "#ffffff", primary: "#0f5257", accent: "#e0607e" },
+  { id: "ivory-sand", name: "হাতির দাঁত", mode: "light", group: "light", bg: "#f8f5ee", card: "#fffdf8", primary: "#7c4a12", accent: "#1f7a6d" },
+  { id: "sky-blue", name: "আকাশি", mode: "light", group: "light", bg: "#eef5fc", card: "#ffffff", primary: "#1d5fb8", accent: "#8b5cf6" },
   { id: "rose-petal", name: "গোলাপ পাপড়ি", mode: "light", group: "light", bg: "#fdf0f3", card: "#ffffff", primary: "#b8324f", accent: "#3a8f7e" },
-  { id: "lavender", name: "ল্যাভেন্ডার", mode: "light", group: "light", bg: "#f3effb", card: "#ffffff", primary: "#6a44c2", accent: "#d89a2b" },
-  { id: "mint-fresh", name: "পুদিনা সতেজ", mode: "light", group: "light", bg: "#eaf7f0", card: "#ffffff", primary: "#17795a", accent: "#d6862a" },
+  { id: "lavender", name: "ল্যাভেন্ডার", mode: "light", group: "light", bg: "#f3effb", card: "#ffffff", primary: "#6a44c2", accent: "#ec4899" },
+  { id: "mint-fresh", name: "পুদিনা সতেজ", mode: "light", group: "light", bg: "#eaf7f0", card: "#ffffff", primary: "#17795a", accent: "#0ea5e9" },
   { id: "peach", name: "পীচ", mode: "light", group: "light", bg: "#fff1e8", card: "#ffffff", primary: "#c2562a", accent: "#2b7f8f" },
-  { id: "lemon-zest", name: "লেবুর রস", mode: "light", group: "light", bg: "#fbf9e6", card: "#fffef5", primary: "#6d7a12", accent: "#b5562b" },
-  { id: "ocean-mist", name: "সাগর কুয়াশা", mode: "light", group: "light", bg: "#eaf3f6", card: "#ffffff", primary: "#0e6b8a", accent: "#c25b3a" },
-  { id: "sunrise", name: "সূর্যোদয়", mode: "light", group: "light", bg: "#fff4e0", card: "#fffaf0", primary: "#b8560f", accent: "#2a6f97" },
+  { id: "lemon-zest", name: "লেবুর রস", mode: "light", group: "light", bg: "#f6f9e6", card: "#fdfff5", primary: "#5f7a12", accent: "#e0607e" },
+  { id: "ocean-mist", name: "সাগর কুয়াশা", mode: "light", group: "light", bg: "#eaf3f6", card: "#ffffff", primary: "#0e6b8a", accent: "#e0607e" },
+  { id: "sunrise", name: "সূর্যোদয়", mode: "light", group: "light", bg: "#fff4ec", card: "#fffaf6", primary: "#c2410c", accent: "#2a6f97" },
   { id: "lilac-rose", name: "লিলাক গোলাপ", mode: "light", group: "light", bg: "#f8eef7", card: "#ffffff", primary: "#9d2f7f", accent: "#2f8f6f" },
-  { id: "pistachio", name: "পেস্তা", mode: "light", group: "light", bg: "#f1f6e4", card: "#fdfff6", primary: "#4f7a1f", accent: "#b8651f" },
-  { id: "denim", name: "ডেনিম", mode: "light", group: "light", bg: "#eef1f7", card: "#ffffff", primary: "#2f4a8a", accent: "#d18b2a" },
+  { id: "pistachio", name: "পেস্তা", mode: "light", group: "light", bg: "#f1f6e4", card: "#fdfff6", primary: "#4f7a1f", accent: "#0ea5e9" },
+  { id: "denim", name: "ডেনিম", mode: "light", group: "light", bg: "#eef1f7", card: "#ffffff", primary: "#2f4a8a", accent: "#f97362" },
   { id: "sand-dune", name: "বালিয়াড়ি", mode: "light", group: "light", bg: "#f6efe4", card: "#fffbf3", primary: "#9a6b2f", accent: "#2a7a6a" },
   { id: "cherry-blossom", name: "চেরি ফুল", mode: "light", group: "light", bg: "#fdf2f5", card: "#ffffff", primary: "#c23a63", accent: "#5a7fb8" },
 
-  /* ── special (10) ── */
-  { id: "desert-gold", name: "মরুর সোনা", mode: "dark", group: "special", bg: "#1a1408", card: "#271d0c", primary: "#f5c04a", accent: "#e07b5a" },
-  { id: "neon-cyber", name: "নিয়ন সাইবার", mode: "dark", group: "special", bg: "#070712", card: "#101024", primary: "#00e5ff", accent: "#ff2bd6" },
-  { id: "oasis", name: "মরুদ্যান", mode: "light", group: "special", bg: "#f2efe0", card: "#fffdf2", primary: "#1b6b4a", accent: "#d4932a" },
-  { id: "royal-navy", name: "রয়্যাল নেভি", mode: "dark", group: "special", bg: "#060d1f", card: "#0d1830", primary: "#d9b45a", accent: "#4aa3ff", onPrimary: "#1a1305" },
-  { id: "dusk", name: "গোধূলি", mode: "dark", group: "special", bg: "#140c1c", card: "#20132b", primary: "#ff8a5c", accent: "#c77dff" },
+  /* ── special ── */
+  { id: "desert-gold", name: "মরুর সোনা", mode: "dark", group: "special", bg: "#0d0a04", card: "#1a1409", primary: "#f5c04a", accent: "#e07b5a" },
+  { id: "neon-cyber", name: "নিয়ন সাইবার", mode: "dark", group: "special", bg: "#04040c", card: "#0c0c1e", primary: "#00e5ff", accent: "#ff2bd6" },
+  { id: "oasis", name: "মরুদ্যান", mode: "light", group: "special", bg: "#eef5ea", card: "#fdfff8", primary: "#1b6b4a", accent: "#e07a5f" },
+  { id: "royal-navy", name: "রয়্যাল নেভি", mode: "dark", group: "special", bg: "#040916", card: "#0b142a", primary: "#7dd3fc", accent: "#f0abfc" },
+  { id: "dusk", name: "গোধূলি", mode: "dark", group: "special", bg: "#0d0812", card: "#190f22", primary: "#ff8a5c", accent: "#c77dff" },
   { id: "ice", name: "বরফ নীল", mode: "light", group: "special", bg: "#f0f8ff", card: "#ffffff", primary: "#0b5fa5", accent: "#7b61ff" },
-  { id: "moonlight", name: "চন্দ্রালোক", mode: "dark", group: "special", bg: "#0e1218", card: "#171d26", primary: "#cbd5e1", accent: "#fcd34d", onPrimary: "#0b1016" },
+  { id: "moonlight", name: "চন্দ্রালোক", mode: "dark", group: "special", bg: "#090c11", card: "#131820", primary: "#cbd5e1", accent: "#a5b4fc", onPrimary: "#0b1016" },
   { id: "ink-paper", name: "কাঠ ও কালি", mode: "light", group: "special", bg: "#f4f1ea", card: "#fffdf8", primary: "#2b2b2b", accent: "#b3402a" },
-  { id: "lava", name: "লাভা", mode: "dark", group: "special", bg: "#140808", card: "#211010", primary: "#ff5a36", accent: "#ffc247" },
+  { id: "lava", name: "লাভা", mode: "dark", group: "special", bg: "#0d0505", card: "#1a0c0c", primary: "#ff5a36", accent: "#ff8fab" },
   { id: "spring", name: "বসন্ত", mode: "light", group: "special", bg: "#f1faf0", card: "#ffffff", primary: "#2e8b3a", accent: "#e0689b" },
 ];
 
@@ -90,10 +100,11 @@ export const THEME_IDS = new Set(SPECS.map((spec) => spec.id));
 export const themeMode = (id: string): ThemeMode => SPECS.find((spec) => spec.id === id)?.mode ?? "dark";
 
 export const GROUP_LABELS: Record<ThemeGroup, { title: string; note: string }> = {
-  mono: { title: "ব্ল্যাক অ্যান্ড হোয়াইট", note: "সম্পূর্ণ কালো ও সম্পূর্ণ সাদা — গ্রেডিয়েন্ট ছাড়া" },
-  dark: { title: "ডার্ক থিম", note: "রাতে পড়ার জন্য — ১৫টি" },
-  light: { title: "লাইট থিম", note: "দিনের আলোয় — ১৫টি" },
-  special: { title: "বিশেষ থিম", note: "আলাদা মেজাজের ১০টি" },
+  mono: { title: "সাদা-কালো", note: "সম্পূর্ণ কালো ও সম্পূর্ণ সাদা — গ্রেডিয়েন্ট ছাড়া" },
+  cute: { title: "কিউট ৩ডি থিম", note: "নরম রং, গোল কোণা — 8টি" },
+  dark: { title: "ডার্ক থিম", note: "আসল কালো পটভূমি — 15টি" },
+  light: { title: "লাইট থিম", note: "দিনের আলোয় — 15টি" },
+  special: { title: "বিশেষ থিম", note: "আলাদা মেজাজের 10টি" },
 };
 
 /**
@@ -136,7 +147,21 @@ function inputs(spec: Spec) {
     lines.push(dark ? "--logo-1:#7a7a7a;--logo-2:#4a4a4a;--logo-3:#262626" : "--logo-1:#3a3a3a;--logo-2:#161616;--logo-3:#000000");
     lines.push(`--hero-1:${hero}`, `--hero-2:${hero}`, `--hero-3:${hero}`, "--page-gradient:none");
   }
-  return `html[data-theme="${spec.id}"][data-theme]{${lines.join(";")}}`;
+  const base = `html[data-theme="${spec.id}"][data-theme]{${lines.join(";")}}`;
+  if (spec.group !== "cute") return base;
+  // "Cute 3D soft": rounder corners, puffy tinted shadows and a candy-coloured hero (triple attribute = wins over the shared derivations).
+  const night = dark ? "#05040c" : "#ffffff";
+  const soft = [
+    "--radius-lg:12px", "--radius-xl:16px", "--radius-2xl:22px", "--radius-3xl:28px", "--radius-card:22px",
+    "--shadow-card:0 2px 4px 0 color-mix(in srgb, var(--primary) 10%, transparent), 0 14px 30px -14px color-mix(in srgb, var(--primary) 45%, transparent)",
+    "--shadow-md:0 4px 10px -4px color-mix(in srgb, var(--primary) 25%, transparent), 0 16px 34px -14px color-mix(in srgb, var(--primary) 40%, transparent)",
+    "--shadow-lg:0 8px 16px -8px color-mix(in srgb, var(--primary) 30%, transparent), 0 26px 50px -16px color-mix(in srgb, var(--primary) 45%, transparent)",
+    dark ? `--hero-1:color-mix(in srgb, var(--primary) 32%, ${night})` : "--hero-1:color-mix(in srgb, var(--primary) 78%, var(--gold))",
+    dark ? `--hero-2:color-mix(in srgb, var(--gold) 30%, ${night})` : "--hero-2:var(--primary)",
+    dark ? `--hero-3:color-mix(in srgb, var(--primary) 48%, ${night})` : "--hero-3:color-mix(in srgb, var(--primary) 72%, #ffffff)",
+  ];
+  return `${base}
+html[data-theme="${spec.id}"][data-theme][data-theme]{${soft.join(";")}}`;
 }
 
 function derived(mode: ThemeMode) {

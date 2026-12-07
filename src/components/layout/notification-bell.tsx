@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, CheckCheck, ClipboardCheck, Flame, Megaphone, MessageCircle, MessageSquareHeart } from "lucide-react";
+import { Bell, CheckCheck, ClipboardCheck, Flame, Megaphone, MessageCircle, MessageSquareHeart, MessagesSquare } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -35,14 +36,17 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [unread, setUnread] = useState(0);
+  const [messagesUnread, setMessagesUnread] = useState(0);
 
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/notifications", { cache: "no-store" });
       if (!response.ok) return;
-      const data = (await response.json()) as { items: Item[]; unread: number };
+      const data = (await response.json()) as { items: Item[]; unread: number; notificationsUnread?: number; messagesUnread?: number };
       setItems(data.items);
-      setUnread(data.unread);
+      // The bell counts everything except private messages (those have their own icon).
+      setUnread(data.notificationsUnread ?? data.unread);
+      setMessagesUnread(data.messagesUnread ?? 0);
     } catch {
       /* offline — keep what we have */
     }
@@ -77,7 +81,7 @@ export function NotificationBell() {
     setOpen(false);
     if (!item.readAt) {
       setItems((list) => list.map((entry) => (entry.id === item.id ? { ...entry, readAt: new Date().toISOString() } : entry)));
-      setUnread((count) => Math.max(0, count - 1));
+      if (item.kind !== "MESSAGE") setUnread((count) => Math.max(0, count - 1));
       void post({ id: item.id });
     }
     router.push(item.href);
@@ -89,7 +93,18 @@ export function NotificationBell() {
     void post({ all: true });
   }
 
+  const messagesLabel = messagesUnread ? `${toBanglaDigits(messagesUnread)}টি অপঠিত বার্তা` : "বার্তা";
+
   return (
+    <>
+    <Link href="/dashboard/messages" aria-label={messagesLabel} className="relative grid size-10 place-items-center rounded-lg border border-hairline bg-surface text-muted-foreground transition hover:text-foreground">
+      <MessagesSquare className="size-[18px]" />
+      {messagesUnread > 0 ? (
+        <span className="absolute -right-1 -top-1 grid min-w-[1.15rem] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-background">
+          {messagesUnread > 9 ? "৯+" : toBanglaDigits(messagesUnread)}
+        </span>
+      ) : null}
+    </Link>
     <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) void load(); }}>
       <PopoverTrigger asChild>
         <button
@@ -140,5 +155,6 @@ export function NotificationBell() {
         </ul>
       </PopoverContent>
     </Popover>
+    </>
   );
 }

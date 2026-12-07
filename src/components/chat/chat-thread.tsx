@@ -9,7 +9,7 @@ import { chatDayKey, chatDayLabel, chatTime } from "@/components/chat/format";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { actionErrorMessage } from "@/lib/action-error";
 import { deleteGroupMessage, editGroupMessage, sendGroupMessage, toggleReaction } from "@/lib/actions/groups";
-import { deleteMessage, editMessage, sendMessage } from "@/lib/actions/messages";
+import { deleteMessage, editMessage, sendDirectMessage } from "@/lib/actions/messages";
 import { applyReaction, previewText, REACTION_EMOJIS } from "@/lib/chat-types";
 import { CHAT_RETENTION_DAYS } from "@/lib/chat-retention-days";
 import type { ChatMessage } from "@/lib/messages";
@@ -39,7 +39,7 @@ export function ChatThread({
   groupId,
   headerAction,
 }: {
-  /** Thread owner; null for a member viewing their own thread. */
+  /** The other person of a private conversation (unused for group chats). */
   memberId: string | null;
   initialMessages: ChatMessage[];
   title: string;
@@ -93,7 +93,7 @@ export function ChatThread({
 
   const poll = useCallback(async () => {
     try {
-      const response = await fetch(isGroup ? `/api/groups/${groupId}` : `/api/messages${memberId ? `?member=${memberId}` : ""}`, { cache: "no-store" });
+      const response = await fetch(isGroup ? `/api/groups/${groupId}` : `/api/messages/with/${memberId}`, { cache: "no-store" });
       if (!response.ok) return;
       const data = (await response.json()) as { messages: ChatMessage[] };
       stickToBottom.current = isNearBottom();
@@ -170,7 +170,7 @@ export function ChatThread({
     setDraft("");
     setSending(true);
     try {
-      const saved = await (isGroup ? sendGroupMessage({ groupId: groupId ?? "", body, replyToId }) : sendMessage({ memberId, body, replyToId }));
+      const saved = await (isGroup ? sendGroupMessage({ groupId: groupId ?? "", body, replyToId }) : sendDirectMessage({ toUserId: memberId ?? "", body, replyToId }));
       // A poll may already have delivered the saved copy — keep exactly one.
       setMessages((current) => current.filter((message) => message.id !== saved.id).map((message) => (message.id === tempId ? saved : message)));
     } catch (error) {
@@ -276,9 +276,9 @@ export function ChatThread({
             <span className="grid size-16 place-items-center rounded-full bg-primary-soft text-primary">
               <MessageCircleHeart className="size-8" />
             </span>
-            <h2 className="mt-4 text-lg font-semibold">{isStaffView ? "এখনো কোনো বার্তা নেই" : "আসসালামু আলাইকুম"}</h2>
+            <h2 className="mt-4 text-lg font-semibold">{isGroup ? "এখনো কোনো বার্তা নেই" : "আসসালামু আলাইকুম"}</h2>
             <p className="mt-1.5 max-w-xs text-sm leading-6 text-muted-foreground">
-              {isStaffView ? "নিচে লিখে কথোপকথন শুরু করুন।" : "আমল, পড়াশোনা বা যেকোনো বিষয়ে উস্তাদজিকে প্রশ্ন করুন — উত্তর এখানেই পাবেন।"}
+              নিচে লিখে কথোপকথন শুরু করুন।
             </p>
           </div>
         ) : (
@@ -359,7 +359,7 @@ export function ChatThread({
                 onKeyDown={onKeyDown}
                 rows={1}
                 maxLength={2000}
-                placeholder={isStaffView ? "উত্তর লিখুন…" : "উস্তাদজিকে লিখুন…"}
+                placeholder="বার্তা লিখুন…"
                 className="no-scrollbar max-h-40 min-h-12 flex-1 resize-none rounded-[1.4rem] border border-input bg-background px-4 py-3 text-base leading-6 text-foreground shadow-xs outline-none transition placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 md:text-sm"
               />
               <button
