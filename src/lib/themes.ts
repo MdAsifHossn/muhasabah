@@ -1,5 +1,5 @@
 /**
- * Site themes (same ids, names, colours and groups as the Android app's ME_THEMES): 2 black & white (flat) + 8 cute + 15 dark + 15 light + 10 special = 50. Ustadhji picks ONE for the whole site.
+ * Site themes (same ids, names, colours and groups as the Android app's ME_THEMES): 2 black & white (flat) + 10 cute + 15 dark + 15 light + 10 special = 52. Ustadhji picks ONE for the whole site.
  *
  * Each theme is only a handful of colours. The full token set (cards, borders, muted text, soft tints,
  * hero gradient, page wash …) is derived from them with CSS `color-mix`, so every theme is consistent
@@ -34,7 +34,9 @@ const SPECS: Spec[] = [
   { id: "mono-dark", name: "ব্ল্যাক — সম্পূর্ণ কালো", mode: "dark", group: "mono", bg: "#000000", card: "#050505", primary: "#ffffff", accent: "#bdbdbd", fg: "#f5f5f5", onPrimary: "#000000", active: "#ffffff", activeFg: "#000000", mono: true },
   { id: "mono-light", name: "হোয়াইট — সম্পূর্ণ সাদা", mode: "light", group: "mono", bg: "#ffffff", card: "#ffffff", primary: "#0a0a0a", accent: "#4a4a4a", fg: "#0a0a0a", onPrimary: "#ffffff", mono: true },
 
-  /* ── cute 3D soft (rounder corners, candy hero, puffy shadows) ── */
+  /* ── cute 3D soft (slightly rounder corners, candy hero, puffy shadows) ── */
+  { id: "amalnama", name: "আমলনামা", mode: "light", group: "cute", bg: "#edf4fc", card: "#ffffff", primary: "#1b5a96", accent: "#22b8dc" },
+  { id: "amalnama-night", name: "আমলনামা রাত", mode: "dark", group: "cute", bg: "#07122a", card: "#0f2140", primary: "#7cc4ff", accent: "#5ee0ef" },
   { id: "cotton-candy", name: "কটন ক্যান্ডি", mode: "light", group: "cute", bg: "#fdf2f8", card: "#ffffff", primary: "#ec4899", accent: "#8b5cf6" },
   { id: "bubble-mint", name: "বাবল মিন্ট", mode: "light", group: "cute", bg: "#ecfdf5", card: "#ffffff", primary: "#10b981", accent: "#38bdf8" },
   { id: "sky-candy", name: "আকাশ ক্যান্ডি", mode: "light", group: "cute", bg: "#eef2ff", card: "#ffffff", primary: "#6366f1", accent: "#22d3ee" },
@@ -101,7 +103,7 @@ export const themeMode = (id: string): ThemeMode => SPECS.find((spec) => spec.id
 
 export const GROUP_LABELS: Record<ThemeGroup, { title: string; note: string }> = {
   mono: { title: "সাদা-কালো", note: "সম্পূর্ণ কালো ও সম্পূর্ণ সাদা — গ্রেডিয়েন্ট ছাড়া" },
-  cute: { title: "কিউট ৩ডি থিম", note: "নরম রং, গোল কোণা — 8টি" },
+  cute: { title: "কিউট ৩ডি থিম", note: "নরম রং, একটু গোল কোণা — 10টি" },
   dark: { title: "ডার্ক থিম", note: "আসল কালো পটভূমি — 15টি" },
   light: { title: "লাইট থিম", note: "দিনের আলোয় — 15টি" },
   special: { title: "বিশেষ থিম", note: "আলাদা মেজাজের 10টি" },
@@ -152,7 +154,7 @@ function inputs(spec: Spec) {
   // "Cute 3D soft": rounder corners, puffy tinted shadows and a candy-coloured hero (triple attribute = wins over the shared derivations).
   const night = dark ? "#05040c" : "#ffffff";
   const soft = [
-    "--radius-lg:12px", "--radius-xl:16px", "--radius-2xl:22px", "--radius-3xl:28px", "--radius-card:22px",
+    "--radius-lg:10px", "--radius-xl:12px", "--radius-2xl:16px", "--radius-3xl:18px", "--radius-card:14px",
     "--shadow-card:0 2px 4px 0 color-mix(in srgb, var(--primary) 10%, transparent), 0 14px 30px -14px color-mix(in srgb, var(--primary) 45%, transparent)",
     "--shadow-md:0 4px 10px -4px color-mix(in srgb, var(--primary) 25%, transparent), 0 16px 34px -14px color-mix(in srgb, var(--primary) 40%, transparent)",
     "--shadow-lg:0 8px 16px -8px color-mix(in srgb, var(--primary) 30%, transparent), 0 26px 50px -16px color-mix(in srgb, var(--primary) 45%, transparent)",

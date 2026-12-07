@@ -191,13 +191,13 @@
 }
 
 @theme inline {
-  /* Premium, restrained corners: 4 / 6 / 8 / 10 / 14 px, cards 12 px. */
+  /* Premium, restrained corners: 4 / 6 / 8 / 10 / 14 px, hero 16 px, cards 12 px. */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
   --radius-2xl: 14px;
-  --radius-3xl: 18px;
+  --radius-3xl: 16px;
   --radius-card: 12px;
 
   --color-background: var(--background);

@@ -10,4 +10,4 @@ export const BACKGROUNDS = [
 export type BackgroundId = (typeof BACKGROUNDS)[number]["id"];
 export const BACKGROUND_IDS = new Set<string>(BACKGROUNDS.map((item) => item.id));
 export const DEFAULT_BACKGROUND: BackgroundId = "soft";
-export const DEFAULT_SITE_THEME = "noor-dark";
+export const DEFAULT_SITE_THEME = "amalnama";

@@ -9,10 +9,10 @@ const ORDER: ThemeGroup[] = ["cute", "dark", "light", "special", "mono"];
 
 /** Hand-picked, well-balanced themes (strong text contrast, clear buttons) with a one-line reason each. */
 const RECOMMENDED: { id: string; why: string }[] = [
+  { id: "amalnama", why: "আমলনামার নিজস্ব নীল, হালকা" },
+  { id: "amalnama-night", why: "আমলনামার নীল, রাতের জন্য" },
   { id: "galaxy", why: "রাতে সুন্দর, বেগুনি ও নীল" },
-  { id: "cotton-candy", why: "হালকা গোলাপি, কিউট" },
-  { id: "noor-dark", why: "ব্র্যান্ডের সবুজাভ নীল, ডিফল্ট" },
-  { id: "bubble-mint", why: "সতেজ পুদিনা সবুজ" },
+  { id: "noor-dark", why: "সবুজাভ নীল, গাঢ়" },
   { id: "midnight-blue", why: "রাতে পড়ার জন্য আরামদায়ক" },
   { id: "sky-blue", why: "দিনের আলোয় পরিষ্কার" },
 ];
