@@ -13,11 +13,25 @@ import { hitRateLimit, waitText } from "@/lib/rate-limit";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 
+const optionalName = z.string().trim().max(60, "নাম সর্বোচ্চ ৬০ অক্ষরের হতে পারে।");
+
+/** Name plus the optional পিতার নাম / স্বামীর নাম (the latter only for women) printed on the paper khata. */
 export async function updateProfile(formData: FormData) {
   const session = await requireUser();
-  const parsed = z.object({ name: z.string().trim().min(2).max(100) }).safeParse({ name: formData.get("name") });
-  if (!parsed.success) throw actionError(400, "নাম কমপক্ষে ২ অক্ষরের হতে হবে।");
-  await prisma.user.update({ where: { id: session.user.id }, data: { name: parsed.data.name } });
+  const parsed = z
+    .object({ name: z.string().trim().min(2).max(100), fatherName: optionalName, husbandName: optionalName })
+    .safeParse({ name: formData.get("name"), fatherName: String(formData.get("fatherName") ?? ""), husbandName: String(formData.get("husbandName") ?? "") });
+  if (!parsed.success) throw actionError(400, parsed.error.issues[0]?.path[0] === "name" ? "নাম কমপক্ষে ২ অক্ষরের হতে হবে।" : "পিতার/স্বামীর নাম সর্বোচ্চ ৬০ অক্ষরের হতে পারে।");
+  const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { gender: true } });
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: {
+      name: parsed.data.name,
+      fatherName: parsed.data.fatherName || null,
+      // Only women have a husband's name field; for anyone else it is never stored.
+      husbandName: me?.gender === Gender.FEMALE ? parsed.data.husbandName || null : null,
+    },
+  });
   revalidatePath("/dashboard", "layout");
 }
 

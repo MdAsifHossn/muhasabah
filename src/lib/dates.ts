@@ -71,3 +71,12 @@ export function bangladeshDateKey(date: Date): string {
 export function getCycleDayNumber(startDate: Date, date = getBangladeshToday()) {
   return differenceInCalendarDays(startOfBangladeshDay(date), startOfBangladeshDay(startDate)) + 1;
 }
+
+/** A member may write / correct their own amalnama for today and the previous this-many days (older days are read-only). */
+export const MEMBER_EDIT_DAYS = 7;
+
+/** Whether `date` (a day start) is today or within the last MEMBER_EDIT_DAYS days — never the future. */
+export function isWithinMemberEditWindow(date: Date, now = new Date()): boolean {
+  const diff = differenceInCalendarDays(startOfBangladeshDay(now), startOfBangladeshDay(date));
+  return diff >= 0 && diff <= MEMBER_EDIT_DAYS;
+}

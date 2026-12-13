@@ -2,17 +2,17 @@
 
 import { AmalInputType, DailyEntryStatus, Gender } from "@prisma/client";
 import { addDays } from "date-fns";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { getAmalCommentClient } from "@/components/amalnama/comment-db";
 import { actionError } from "@/lib/action-error";
 import { applicableItems } from "@/lib/amal-rules";
 import { findEntryForDay, getStorageCycle } from "@/lib/cycles";
-import { bangladeshDateKey, formatBanglaDate, getBangladeshToday, getBangladeshWeekday, startOfBangladeshDay } from "@/lib/dates";
+import { bangladeshDateKey, formatBanglaDate, getBangladeshToday, getBangladeshWeekday, isWithinMemberEditWindow, MEMBER_EDIT_DAYS, startOfBangladeshDay } from "@/lib/dates";
 import { notifyAmalnamaSubmitted, notifyStreakMilestone } from "@/lib/notifications";
 import { canReview, isStaffRole, requireUser } from "@/lib/permissions";
-import { loadPrayerStreak } from "@/lib/streaks";
+import { loadFreshPrayerStreak, STREAK_CACHE_TAG } from "@/lib/streaks";
 import { prisma } from "@/lib/prisma";
 import { calculateAmalItemScore, calculateCompletionPercentage, calculateDailyMaximum } from "@/lib/scoring";
 
@@ -25,6 +25,8 @@ const entrySchema = z.object({
 });
 
 function revalidateAmalnama() {
+  // The cached streaks must reflect this save right away.
+  revalidateTag(STREAK_CACHE_TAG, { expire: 0 });
   revalidatePath("/dashboard", "layout");
 }
 
@@ -61,9 +63,11 @@ export async function saveDailyAmalnama(formData: FormData) {
   const targetUserId = parsed.data.memberId ?? session.user.id;
   const isSelf = targetUserId === session.user.id;
   if (!isSelf && !isStaffRole(session.user.role)) throw actionError(403, "শুধু উস্তাদজি অন্য সদস্যের আমলনামা সম্পাদনা করতে পারবেন।");
-  if (parsed.data.date && !isStaffRole(session.user.role)) throw actionError(403, "শুধু উস্তাদজি পুরনো দিনের আমলনামা সম্পাদনা করতে পারবেন।");
+  const staff = isStaffRole(session.user.role);
 
+  // Staff may write any past day; a member only their own days from the last MEMBER_EDIT_DAYS days (checked on the server, not only in the UI).
   const { date, weekday } = parsed.data.date ? resolveStaffEntryDay(parsed.data.date) : resolveEntryDay(parsed.data.day);
+  if (parsed.data.date && !staff && !isWithinMemberEditWindow(date)) throw actionError(403, `শুধু গত ${MEMBER_EDIT_DAYS} দিনের আমলনামা সম্পাদনা করা যায়।`);
   const [viewer, allItems, existing] = await Promise.all([
     prisma.user.findUnique({ where: { id: targetUserId }, select: { gender: true, hideAmalnama: true, role: true, joinedAt: true } }),
     prisma.amalItem.findMany({ where: { isActive: true }, orderBy: { order: "asc" } }),
@@ -119,7 +123,7 @@ export async function saveDailyAmalnama(formData: FormData) {
     const firstSubmit = status === DailyEntryStatus.SUBMITTED && existing?.status !== DailyEntryStatus.SUBMITTED && existing?.status !== DailyEntryStatus.LOCKED;
     if (firstSubmit) await notifyAmalnamaSubmitted({ memberId: targetUserId, memberName: session.user.name, dateKey: bangladeshDateKey(date), dateLabel: formatBanglaDate(date), percent: completionPercentage });
     try {
-      const streak = await loadPrayerStreak({ id: targetUserId, gender: viewer.gender, joinedAt: viewer.joinedAt });
+      const streak = await loadFreshPrayerStreak({ id: targetUserId, gender: viewer.gender, joinedAt: viewer.joinedAt });
       if (streak) await notifyStreakMilestone({ memberId: targetUserId, memberName: session.user.name, streak: streak.current, label: streak.label });
     } catch (error) {
       console.error("streak milestone check failed", error);

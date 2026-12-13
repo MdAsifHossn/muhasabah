@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/design/empty-state";
 import { applicableItems, isNaflFastingItem, naflFastingReasonFor } from "@/lib/amal-rules";
 import { categoryLabels } from "@/lib/constants";
 import { findEntryForDay } from "@/lib/cycles";
-import { formatBanglaDate, formatHijriDate, getBangladeshToday, getBangladeshWeekday, startOfBangladeshDay, toBanglaDigits } from "@/lib/dates";
+import { formatBanglaDate, formatHijriDate, getBangladeshToday, getBangladeshWeekday, isWithinMemberEditWindow, MEMBER_EDIT_DAYS, startOfBangladeshDay, toBanglaDigits } from "@/lib/dates";
 import { isAmalAdmin, isStaffRole, requireUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@prisma/client";
@@ -38,10 +38,14 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
   const otherMember = staffEditor || reviewerView;
   const targetUserId = otherMember ? requestedMember! : session.user.id;
   const day: "today" | "yesterday" = params.day === "yesterday" ? "yesterday" : "today";
-  const dateKey = otherMember && typeof params.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : null;
+  const requestedDate = typeof params.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : null;
   const today = startOfBangladeshDay(getBangladeshToday());
+  // Staff / reviewers: any day of a member. A member: only their OWN last MEMBER_EDIT_DAYS days.
+  const ownPastOk = !otherMember && requestedDate !== null && isWithinMemberEditWindow(startOfBangladeshDay(new Date(`${requestedDate}T00:00:00+06:00`)));
+  const dateKey = requestedDate !== null && (otherMember || ownPastOk) ? requestedDate : null;
   const yesterday = startOfBangladeshDay(addDays(today, -1));
   const date = dateKey ? startOfBangladeshDay(new Date(`${dateKey}T00:00:00+06:00`)) : day === "yesterday" ? yesterday : today;
+  const pastOwn = ownPastOk && dateKey !== null && date.getTime() < yesterday.getTime();
   const yesterdayAllowed = true;
   const inFuture = date.getTime() > today.getTime();
   const weekday = getBangladeshWeekday(date);
@@ -103,7 +107,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
   });
 
   const meta = {
-    title: otherMember ? `${viewer.name}-এর ${dateKey ? formatBanglaDate(date) : day === "today" ? "আজকের" : "গতকালের"} আমলনামা` : day === "today" ? "আজকের আমলনামা" : "গতকালের আমলনামা",
+    title: otherMember ? `${viewer.name}-এর ${dateKey ? formatBanglaDate(date) : day === "today" ? "আজকের" : "গতকালের"} আমলনামা` : dateKey ? `${formatBanglaDate(date)}-এর আমলনামা` : day === "today" ? "আজকের আমলনামা" : "গতকালের আমলনামা",
     weekdayLabel: weekdayBn[weekday],
     banglaDate: formatBanglaDate(date),
     hijriDate: formatHijriDate(date),
@@ -117,7 +121,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
       {/* ── Day switch ── */}
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1" role="tablist" aria-label="দিন নির্বাচন">
         {(["today", "yesterday"] as const).map((option) => {
-          const active = option === day;
+          const active = !dateKey && option === day;
           const disabled = option === "yesterday" && !yesterdayAllowed;
           const label = option === "today" ? "আজ" : "গতকাল";
           return disabled ? (
@@ -149,6 +153,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
         <>
           {staffEditor ? <p className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-medium text-warning">উস্তাদজি মোড: এই সদস্যের আমলনামা সম্পাদনা, লক খোলা ও মুছে ফেলা যাবে।</p> : null}
           {reviewerView ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">অ্যাডমিন মোড: এই সদস্যের আমলনামা শুধু দেখা যাবে — মতামত দিতে গ্রিড বা রিভিউ পাতায় যান।</p> : null}
+          {pastOwn ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">আপনি গত {toBanglaDigits(MEMBER_EDIT_DAYS)} দিনের আমলনামা এখানে সম্পাদনা করতে পারবেন; এর আগের দিন শুধু দেখা যাবে।</p> : null}
           {locked && !reviewerView ? <p className="rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">এই দিনের আমলনামা লক করা — শুধু দেখা যাবে।</p> : null}
           <DailyForm
             key={`${day}-${targetUserId}-${dateKey ?? ""}`}

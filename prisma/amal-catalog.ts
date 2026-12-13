@@ -37,10 +37,11 @@ export const AMAL_CATALOG: CatalogItem[] = [
   salah("ফজরের পর আয়াতুল কুরসী ও তিন তাসবীহ"),
   salah("ইশরাকের নামাজ"),
   // ── যুহর ──
-  salah("যুহরের আগের ও পরের সুন্নাত"),
+  salah("যুহরের আগের সুন্নাত", { legacy: ["যুহরের আগের ও পরের সুন্নাত"] }),
   salah("যুহর — জামাতের সাথে তাকবীরে উলা", { legacy: ["যুহরের তাকবীরে উলা"], genderScope: MALE }),
   salah("যুহর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
   salah("যুহরের পর আয়াতুল কুরসী ও তিন তাসবীহ"),
+  salah("যুহরের পরের সুন্নাত"),
   // ── আসর ──
   salah("আসর — জামাতের সাথে তাকবীরে উলা", { legacy: ["আসরের তাকবীরে উলা"], genderScope: MALE }),
   salah("আসর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
@@ -54,7 +55,8 @@ export const AMAL_CATALOG: CatalogItem[] = [
   salah("ইশা — জামাতের সাথে তাকবীরে উলা", { legacy: ["ইশার তাকবীরে উলা"], genderScope: MALE }),
   salah("ইশা — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
   salah("ইশার পর আয়াতুল কুরসী ও তিন তাসবীহ"),
-  salah("ইশার সুন্নাত ও বিতর"),
+  salah("ইশার সুন্নাত", { legacy: ["ইশার সুন্নাত ও বিতর"] }),
+  salah("বিতরের নামাজ"),
   salah("তাহাজ্জুদ"),
 
   // ── জুমার বিশেষ আমল (শুধু শুক্রবার) ──
@@ -108,14 +110,18 @@ export const AMAL_CATALOG: CatalogItem[] = [
  */
 const REMOVED_TITLES = ["সময়মতো সুন্নাত অনুযায়ী সেহরি গ্রহণ", "দোয়ার সাথে সময়মতো ইফতার পালন"];
 
-/** Old system items that the catalog replaced by a renamed entry. */
-const RENAMED_LEGACY: Record<string, string> = { "ইশার সুন্নাত": "ইশার সুন্নাত ও বিতর" };
+/**
+ * Old system items that the catalog replaced by a renamed entry (old title → new title). Empty now: renames live in `legacy`.
+ * Do NOT map a current catalog title back to an older one here — the sync would rename the row back.
+ */
+const RENAMED_LEGACY: Record<string, string> = {};
 
 /**
  * Idempotently brings the system amal list in line with the catalog.
- * - Only system rows (`createdById: null`) are touched; Ustadh-made items keep
- *   their own settings and are ordered after the catalog.
- * - `isActive` of an existing row is preserved (an admin may have switched it off).
+ * - System rows (`createdById` empty) are matched by title / legacy title. If a catalog amal has no system row but
+ *   Ustadhji already created one with the same title (NFC-compared), that row is ADOPTED (made a system row) instead of
+ *   creating a second copy. Other Ustadh-made items keep their settings and are ordered after the catalog.
+ * - `isActive` of an existing row is never changed (an amal Ustadhji switched off stays off; it is hidden everywhere).
  */
 export async function syncAmalCatalog(prisma: PrismaClient) {
   let created = 0;
@@ -124,14 +130,21 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
   // Bengali has two encodings for য় / ড় / ঢ় (precomposed vs. base + nukta), so
   // titles are compared after NFC normalisation — never by raw string equality.
   const norm = (value: string) => value.normalize("NFC").trim();
-  const rows = await prisma.amalItem.findMany({ where: { createdById: null }, orderBy: { createdAt: "asc" }, select: { id: true, titleBn: true } });
+  // (MongoDB: `createdById: null` misses rows where the field was never set, so everything is loaded and filtered here.)
+  const everything = await prisma.amalItem.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, titleBn: true, createdById: true } });
+  const rows = everything.filter((row) => row.createdById == null);
+  const ustadhMade = everything.filter((row) => row.createdById != null);
+  const adopted = new Set<string>();
 
   for (const [index, item] of AMAL_CATALOG.entries()) {
     const titles = new Set(
       [item.titleBn, ...(item.legacy ?? []), ...Object.entries(RENAMED_LEGACY).filter(([, to]) => to === item.titleBn).map(([from]) => from)].map(norm),
     );
     const matches = rows.filter((row) => titles.has(norm(row.titleBn)));
-    const existing = matches[0];
+    // No system row: take over the Ustadh-made row with the same title rather than creating a duplicate.
+    const adoptable = matches.length ? undefined : ustadhMade.find((row) => !adopted.has(row.id) && norm(row.titleBn) === norm(item.titleBn));
+    const existing = matches[0] ?? adoptable;
+    if (adoptable) adopted.add(adoptable.id);
     // Extra copies of the same amal: drop them only if no entry ever used them.
     for (const duplicate of matches.slice(1)) {
       const used = await prisma.dailyAmalEntry.count({ where: { responses: { some: { amalItemId: duplicate.id } } } });
@@ -153,7 +166,8 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
       order: (index + 1) * 10,
     };
     if (existing) {
-      await prisma.amalItem.update({ where: { id: existing.id }, data });
+      // `isActive` is deliberately absent from `data`: an existing row keeps its on/off state.
+      await prisma.amalItem.update({ where: { id: existing.id }, data: adoptable ? { ...data, createdById: null } : data });
       updated += 1;
     } else {
       await prisma.amalItem.create({ data: { ...data, isActive: true, createdById: null } });
@@ -162,7 +176,7 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
   }
 
   // Ustadh-made items follow the catalog, keeping their relative order.
-  const custom = await prisma.amalItem.findMany({ where: { createdById: { not: null } }, orderBy: { order: "asc" }, select: { id: true } });
+  const custom = (await prisma.amalItem.findMany({ orderBy: { order: "asc" }, select: { id: true, createdById: true } })).filter((row) => row.createdById != null);
   for (const [index, item] of custom.entries()) {
     await prisma.amalItem.update({ where: { id: item.id }, data: { order: (AMAL_CATALOG.length + index + 1) * 10 } });
   }

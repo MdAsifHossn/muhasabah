@@ -101,6 +101,9 @@ model User {
   isActive      Boolean  @default(true)
   /// Required at registration; drives which AmalItems the member receives.
   gender        Gender   @default(OTHER)
+  /// Optional names printed on the paper khata (পিতার নাম for everyone, স্বামীর নাম only for women).
+  fatherName    String?
+  husbandName   String?
   /// Privacy switch (profile settings): when true, even USTADH cannot
   /// see this member's Amalnama. Turning it off restores full review access.
   hideAmalnama  Boolean  @default(false)

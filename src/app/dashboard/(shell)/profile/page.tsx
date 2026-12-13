@@ -8,7 +8,7 @@ import { ChangeEmailForm } from "@/components/profile/change-email-form";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
 import { setOwnGender, updateProfile } from "@/lib/actions/personal";
 import { genderLabels } from "@/lib/amal-audience";
 import { roleLabels } from "@/lib/constants";
@@ -20,7 +20,7 @@ export default async function ProfilePage() {
   const session = await requireUser();
   const viewer = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, email: true, gender: true, joinedAt: true, role: true },
+    select: { name: true, email: true, gender: true, joinedAt: true, role: true, fatherName: true, husbandName: true },
   });
   const gender = viewer?.gender ?? Gender.OTHER;
   const role = (viewer?.role ?? session.user.role) as Role;
@@ -64,9 +64,22 @@ export default async function ProfilePage() {
         </CardSection>
       ) : null}
 
-      <CardSection title={<span className="flex items-center gap-2"><UserRound className="size-[18px] text-primary" /> নাম পরিবর্তন</span>}>
-        <ToastForm action={updateProfile} successMessage="নাম আপডেট হয়েছে।" className="flex flex-col gap-3 sm:flex-row">
-          <Input name="name" defaultValue={name} required minLength={2} maxLength={100} aria-label="নাম" />
+      <CardSection
+        title={<span className="flex items-center gap-2"><UserRound className="size-[18px] text-primary" /> নাম ও পরিবারের তথ্য</span>}
+        description="পিতার ও স্বামীর নাম ঐচ্ছিক — শুধু কাগজের আমলনামা প্রিন্টে বসানোর জন্য; আপনি, উস্তাদজি ও অ্যাডমিন ছাড়া কেউ দেখবেন না।"
+      >
+        <ToastForm action={updateProfile} successMessage="সংরক্ষিত হয়েছে।" className="grid gap-3">
+          <Field label="নাম" htmlFor="profile-name">
+            <Input id="profile-name" name="name" defaultValue={name} required minLength={2} maxLength={100} />
+          </Field>
+          <Field label="পিতার নাম (ঐচ্ছিক)" htmlFor="profile-father">
+            <Input id="profile-father" name="fatherName" defaultValue={viewer?.fatherName ?? ""} maxLength={60} />
+          </Field>
+          {gender === Gender.FEMALE ? (
+            <Field label="স্বামীর নাম (ঐচ্ছিক)" htmlFor="profile-husband">
+              <Input id="profile-husband" name="husbandName" defaultValue={viewer?.husbandName ?? ""} maxLength={60} />
+            </Field>
+          ) : null}
           <Button type="submit" className="sm:w-40">সংরক্ষণ</Button>
         </ToastForm>
       </CardSection>

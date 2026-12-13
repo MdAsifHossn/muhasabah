@@ -705,61 +705,53 @@
   .fx-pending [data-reveal] { opacity: 1; transform: none; }
 }
 
-/* ── Amalnama khata print (/dashboard/amalnama/print): A4 portrait, light paper colours regardless of the theme ── */
+/* ── Amalnama khata print (/dashboard/amalnama/print): A4 portrait, plain black & white (very little ink), regardless of the theme ── */
 @page { size: A4 portrait; margin: 8mm; }
 
-.print-sheet { --ps-ink: #1a2224; --ps-muted: #5e6b6c; --ps-line: #b9c6c3; --ps-brand: #0f5257; --ps-soft: #d5e8e5; --ps-head: #e7f0ee; --ps-friday: #f3ecd9; --ps-friday-cell: #fcf8ee; --ps-done: #15803d; --ps-partial: #b45309; --ps-missed: #c62828; --ps-exempt: #be185d;
-  background: #fff; color: var(--ps-ink); border: 1px solid var(--ps-line); border-radius: 14px; padding: 14px 14px 10px; font-size: 11px; box-shadow: 0 1px 6px rgb(0 0 0 / 0.08); }
-.print-sheet__band { display: flex; align-items: center; gap: 12px; background: var(--ps-brand); color: #fff; border-radius: 10px; padding: 10px 14px; }
-.print-sheet__logo { width: 44px; height: 44px; border-radius: 10px; flex: none; }
-.print-sheet__title { display: grid; line-height: 1.25; }
-.print-sheet__title strong { font-size: 19px; }
-.print-sheet__title span { font-size: 10px; opacity: .85; }
-.print-sheet__period { margin-left: auto; display: grid; text-align: right; line-height: 1.3; }
-.print-sheet__period strong { font-size: 11px; }
-.print-sheet__period span { font-size: 10px; opacity: .85; }
-.print-sheet__names { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 12px 0 8px; font-size: 11px; }
+.print-sheet { --ps-ink: #000; --ps-muted: #444; --ps-line: #000; --ps-soft: #f3f3f3; --row-h: 6.4mm;
+  background: #fff; color: var(--ps-ink); border: 1px solid #999; border-radius: 6px; padding: 12px 12px 8px; font-size: 11px; box-shadow: 0 1px 6px rgb(0 0 0 / 0.08); }
+.print-sheet__head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.print-sheet__logo { width: 30px; height: 30px; flex: none; filter: grayscale(1); }
+.print-sheet__head strong { font-size: 19px; }
+.print-sheet__period { margin-left: auto; text-align: right; font-size: 11px; font-weight: 600; line-height: 1.3; }
+.print-sheet__period small { display: block; font-size: 9.5px; font-weight: 400; color: var(--ps-muted); }
+.print-sheet__names { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 6px 0; font-size: 11.5px; }
 .print-sheet__names p { display: flex; align-items: flex-end; gap: 6px; white-space: nowrap; }
-.print-sheet__line { flex: 1; border-bottom: 1px solid var(--ps-line); min-width: 20px; padding: 0 3px 1px; white-space: normal; overflow: hidden; text-overflow: ellipsis; }
-.print-sheet__table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1.2px solid var(--ps-brand); }
+.print-sheet__line { flex: 1; min-height: 1.3em; border-bottom: 1px solid var(--ps-ink); min-width: 20px; padding: 0 3px 1px; white-space: normal; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.print-sheet__streak { display: flex; justify-content: space-between; gap: 10px; border: 0.7px solid var(--ps-line); padding: 3px 8px; margin-bottom: 6px; font-size: 10.5px; }
+.print-sheet__table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1.2px solid var(--ps-line); }
 .print-sheet__table th, .print-sheet__table td { border: 0.6px solid var(--ps-line); text-align: center; vertical-align: middle; padding: 0 1px; overflow: hidden; }
-.print-sheet__table thead th { background: var(--ps-soft); color: var(--ps-brand); height: 11mm; font-weight: 700; line-height: 1.15; }
-.print-sheet__table th.is-friday { background: var(--ps-friday); color: #8a5a00; }
-.print-sheet__table td.is-friday { background: var(--ps-friday-cell); }
-.print-sheet__table tbody tr { height: 6.6mm; }
-.print-sheet__table tbody tr:nth-child(even) td:not(.is-friday) { background: #f8faf9; }
+.print-sheet__table thead th { background: var(--ps-soft); height: 9mm; font-weight: 700; line-height: 1.15; border-bottom: 1.1px solid var(--ps-line); }
+.print-sheet__table tbody tr { height: var(--row-h); }
 .print-sheet__table .col-serial { width: 6.5mm; color: var(--ps-muted); }
-.print-sheet__table .col-name { width: 46mm; text-align: left; padding: 0 4px; line-height: 1.15; }
+.print-sheet__table .col-name { width: 50mm; text-align: left; padding: 0 4px; line-height: 1.12; }
 .print-sheet__table .col-total { width: 9mm; font-weight: 700; }
-.print-sheet__table th .day-num { display: block; font-size: 1.05em; }
-.print-sheet__table th .day-name { display: block; font-size: .72em; font-weight: 500; color: var(--ps-muted); }
-.print-sheet__table tfoot td { background: var(--ps-head); height: 6mm; font-weight: 700; font-size: .85em; }
+.print-sheet__table th .day-name { display: block; font-size: 1em; }
+.print-sheet__table th .day-num { display: block; font-size: .78em; font-weight: 400; color: var(--ps-muted); }
+.print-sheet__table tfoot td { height: var(--row-h); background: var(--ps-soft); font-weight: 700; font-size: .85em; }
 .print-sheet__table tfoot .foot-label { text-align: left; }
-.mark-done { color: var(--ps-done); font-weight: 700; }
-.mark-partial { color: var(--ps-partial); font-weight: 700; }
-.mark-missed { color: var(--ps-missed); font-weight: 700; }
-.mark-exempt { color: var(--ps-exempt); font-weight: 700; }
-.print-sheet__notes { margin-top: 10px; border: 0.8px solid var(--ps-line); border-radius: 8px; padding: 6px 10px 2px; font-size: 10px; color: var(--ps-brand); }
-.print-sheet__notes i { display: block; height: 7mm; border-bottom: 0.6px solid var(--ps-line); }
-.print-sheet__notes i:last-child { border-bottom: 0; }
-.print-sheet__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 8.5px; color: var(--ps-muted); }
-.print-sheet__foot em { font-style: normal; margin-right: 8px; }
+.mark-svg { width: 1.05em; height: 1.05em; display: inline-block; vertical-align: middle; fill: none; stroke: #000; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+.mark-text { font-weight: 700; font-style: normal; }
+.mark-dash { display: inline-block; width: .7em; border-top: 1px solid #000; vertical-align: middle; }
+.print-sheet__comment { position: relative; margin-top: 8px; border: 0.7px solid var(--ps-line); padding: 4px 8px 6px; font-size: 10.5px; }
+.print-sheet__comment i { display: block; height: 7mm; border-bottom: 0.6px solid var(--ps-line); }
+.print-sheet__comment p { display: flex; justify-content: flex-end; align-items: flex-end; gap: 6px; margin-top: 8px; }
+.print-sheet__comment p span { display: inline-block; width: 45mm; border-bottom: 0.7px solid var(--ps-ink); }
 .print-roomy .print-sheet__table { font-size: 11px; }
 .print-medium .print-sheet__table { font-size: 9.5px; }
 .print-medium .print-sheet__table .col-name { width: 42mm; }
 .print-dense .print-sheet__table { font-size: 8px; }
-.print-dense .print-sheet__table .col-name { width: 38mm; }
-.print-dense .print-sheet__table tbody tr { height: 6mm; }
-.print-dense .print-sheet__table thead th { height: 10mm; }
+.print-dense .print-sheet__table .col-name { width: 36mm; }
 
 @media print {
-  header:not(.print-sheet__band), aside, nav, footer:not(.print-sheet__foot), [role="dialog"], .no-print, [data-sonner-toaster] { display: none !important; }
+  header, aside, nav, footer, [role="dialog"], .no-print, [data-sonner-toaster] { display: none !important; }
+  .print-sheet__head { display: flex !important; }
   body, html { background: #fff !important; color: #000 !important; }
   body::before, body::after, .fx-stars { display: none !important; }
   main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
   .print-sheet { border: 0; border-radius: 0; box-shadow: none; padding: 0; width: 100%; }
   .print-sheet, .print-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .print-sheet__table tr { break-inside: avoid; }
+  .print-sheet__table tr, .print-sheet__comment { break-inside: avoid; }
 }
 
 /* ── Tajweed rule colours (Quran reader): light tones by default, lighter ones on dark pages. data-tj on the reader root decides. ── */

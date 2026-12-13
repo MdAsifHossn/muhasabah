@@ -31,6 +31,7 @@ import {
   formatBanglaDate,
   getBangladeshToday,
   startOfBangladeshDay,
+  isWithinMemberEditWindow,
 } from "@/lib/dates";
 import { canReview, isStaffRole, requireUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -225,6 +226,7 @@ async function GridData({
       hasEntry: Boolean(day.entry),
       percent: day.percent,
       entryId: day.entry?.id ?? null,
+      selfEditable: isSelf && isWithinMemberEditWindow(day.date),
     };
   });
 

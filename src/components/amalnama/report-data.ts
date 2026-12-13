@@ -12,7 +12,7 @@ import { bangladeshDateKey, getBangladeshWeekday, startOfBangladeshDay, type Wee
  * then classifies each applicable amal as done / partial / missed. Rules:
  * - an amal created after a day is not applicable on that day (adding a new
  *   Friday amal never back-fills "missed" into the past);
- * - an amal that is inactive now still counts on days the member answered it;
+ * - an amal Ustadhji switched off is hidden everywhere (form, reports, grid, print, streaks); its old answers stay stored;
  * - a day with no entry at all is "noEntry" — a missed DAY, not missed amals;
  * - scores are recomputed from the applicable amals only, so stored rows for
  *   deleted items / another gender never inflate or deflate a day.
@@ -95,7 +95,7 @@ export function buildReport({
     const answered = new Map((entry?.responses ?? []).map((response) => [response.amalItemId, response]));
 
     const dayItems = applicableItems(items, { gender, weekday, isPeriodDay, date }).filter(
-      (item) => (createdKey.get(item.id) ?? "") <= key && (item.isActive || answered.has(item.id)),
+      (item) => (createdKey.get(item.id) ?? "") <= key && item.isActive,
     );
 
     const outcomes = new Map<string, { outcome: ItemOutcome; value: number | null }>();

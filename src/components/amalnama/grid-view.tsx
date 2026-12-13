@@ -80,6 +80,8 @@ export type GridColumn = {
   hasEntry: boolean;
   percent: number | null;
   entryId: string | null;
+  /** The owner may open and correct this day (own khata, within the last 7 days). */
+  selfEditable?: boolean;
 };
 
 export type GridComment = { id: string; comment: string; createdAt: Date; authorId: string; author: { name: string; role: Role } };
@@ -289,8 +291,17 @@ export function GridView({
                     column.isPeriodDay ? "bg-female-soft" : column.isToday ? "bg-gold-soft" : column.isFriday ? "bg-primary-soft" : "bg-surface",
                   )}
                 >
-                  <span className={cn("block text-xs font-bold leading-4", column.isToday ? "text-gold-foreground" : "text-foreground")}>{column.dayNumber}</span>
-                  <span className={cn("block text-[9px] font-semibold leading-3", column.isFriday ? "text-primary" : "text-subtle-foreground")}>{column.weekday}</span>
+                  {column.selfEditable ? (
+                    <Link href={`/dashboard/amalnama?date=${column.key}`} aria-label={`${column.fullLabel} — আমলনামা সম্পাদনা করুন`} className="block rounded-md py-0.5 transition hover:bg-primary-soft">
+                      <span className={cn("block text-xs font-bold leading-4 underline decoration-dotted underline-offset-2", column.isToday ? "text-gold-foreground" : "text-primary")}>{column.dayNumber}</span>
+                      <span className={cn("block text-[9px] font-semibold leading-3", column.isFriday ? "text-primary" : "text-subtle-foreground")}>{column.weekday}</span>
+                    </Link>
+                  ) : (
+                    <>
+                      <span className={cn("block text-xs font-bold leading-4", column.isToday ? "text-gold-foreground" : "text-foreground")}>{column.dayNumber}</span>
+                      <span className={cn("block text-[9px] font-semibold leading-3", column.isFriday ? "text-primary" : "text-subtle-foreground")}>{column.weekday}</span>
+                    </>
+                  )}
                   {canManage ? <DailyEntryActions entryId={column.entryId} memberId={memberId} dateKey={column.key} /> : null}
                 </th>
               ))}

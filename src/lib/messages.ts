@@ -115,18 +115,31 @@ export async function markConversationRead(conversation: Conversation, viewerId:
   }
 }
 
-async function unreadIn(conversation: Conversation, userId: string): Promise<number> {
-  const read = lastReadOf(conversation, userId);
-  return prisma.directMessage.count({
-    where: { conversationId: conversation.id, senderId: { not: userId }, deletedAt: null, ...(read ? { createdAt: { gt: read } } : {}) },
+/** Unread per conversation from ONE query (messages are kept only 7 days, so this stays small). */
+async function unreadByConversation(conversations: Conversation[], userId: string): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (!conversations.length) return counts;
+  const reads = new Map(conversations.map((conversation) => [conversation.id, lastReadOf(conversation, userId)]));
+  const anyNever = [...reads.values()].some((read) => !read);
+  const oldest = anyNever ? null : new Date(Math.min(...[...reads.values()].map((read) => (read as Date).getTime())));
+  const rows = await prisma.directMessage.findMany({
+    where: { conversationId: { in: conversations.map((conversation) => conversation.id) }, senderId: { not: userId }, deletedAt: null, ...(oldest ? { createdAt: { gt: oldest } } : {}) },
+    select: { conversationId: true, createdAt: true },
   });
+  for (const row of rows) {
+    const read = reads.get(row.conversationId);
+    if (!read || row.createdAt > read) counts.set(row.conversationId, (counts.get(row.conversationId) ?? 0) + 1);
+  }
+  return counts;
 }
 
-/** Total unread private messages for the header badge. */
+/** Total unread private messages for the header badge (two queries, however many conversations). */
 export async function getUnreadCountFor(user: ChatViewer): Promise<number> {
   const conversations = await prisma.conversation.findMany({ where: { OR: [{ userAId: user.id }, { userBId: user.id }] }, orderBy: { lastMessageAt: "desc" }, take: CONVERSATION_LIMIT });
-  const counts = await Promise.all(conversations.map((conversation) => unreadIn(conversation, user.id)));
-  return counts.reduce((sum, count) => sum + count, 0);
+  const counts = await unreadByConversation(conversations, user.id);
+  let total = 0;
+  for (const count of counts.values()) total += count;
+  return total;
 }
 
 export type ConversationItem = {
@@ -149,37 +162,44 @@ export async function listConversations(viewer: ChatViewer & { id: string }): Pr
   maybePurgeOldChat();
   const conversations = await prisma.conversation.findMany({ where: { OR: [{ userAId: viewer.id }, { userBId: viewer.id }] }, orderBy: { lastMessageAt: "desc" }, take: CONVERSATION_LIMIT });
   if (!conversations.length) return [];
-  const people = await prisma.user.findMany({
-    where: { id: { in: conversations.map((conversation) => otherOf(conversation, viewer.id)) } },
-    select: { id: true, name: true, gender: true, role: true, amalAdmin: true, isActive: true },
-  });
-  const byId = new Map(people.map((person) => [person.id, person]));
-  const items = await Promise.all(
-    conversations.map(async (conversation): Promise<ConversationItem | null> => {
-      const person = byId.get(otherOf(conversation, viewer.id));
-      if (!person) return null;
-      const [last, unread] = await Promise.all([
-        prisma.directMessage.findFirst({ where: { conversationId: conversation.id }, orderBy: { createdAt: "desc" }, select: { body: true, senderId: true, createdAt: true, deletedAt: true } }),
-        unreadIn(conversation, viewer.id),
-      ]);
-      if (!last) return null;
-      return {
-        userId: person.id,
-        name: person.name,
-        gender: person.gender,
-        role: person.role,
-        roleLabel: roleLabel(person),
-        isActive: person.isActive,
-        lastBody: last.deletedAt ? "" : last.body,
-        lastAt: last.createdAt.toISOString(),
-        lastMine: last.senderId === viewer.id,
-        lastDeleted: Boolean(last.deletedAt),
-        unread,
-        canReply: canMessage(viewer, person),
-      };
+  const [people, recent, unread] = await Promise.all([
+    prisma.user.findMany({
+      where: { id: { in: conversations.map((conversation) => otherOf(conversation, viewer.id)) } },
+      select: { id: true, name: true, gender: true, role: true, amalAdmin: true, isActive: true },
     }),
-  );
-  return items.filter((item): item is ConversationItem => item !== null).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+    // Newest messages of all these conversations in one go; the first one seen per conversation is its last message.
+    prisma.directMessage.findMany({
+      where: { conversationId: { in: conversations.map((conversation) => conversation.id) } },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
+      select: { conversationId: true, body: true, senderId: true, createdAt: true, deletedAt: true },
+    }),
+    unreadByConversation(conversations, viewer.id),
+  ]);
+  const byId = new Map(people.map((person) => [person.id, person]));
+  const lastOf = new Map<string, (typeof recent)[number]>();
+  for (const row of recent) if (!lastOf.has(row.conversationId)) lastOf.set(row.conversationId, row);
+  const items: ConversationItem[] = [];
+  for (const conversation of conversations) {
+    const person = byId.get(otherOf(conversation, viewer.id));
+    const last = lastOf.get(conversation.id);
+    if (!person || !last) continue;
+    items.push({
+      userId: person.id,
+      name: person.name,
+      gender: person.gender,
+      role: person.role,
+      roleLabel: roleLabel(person),
+      isActive: person.isActive,
+      lastBody: last.deletedAt ? "" : last.body,
+      lastAt: last.createdAt.toISOString(),
+      lastMine: last.senderId === viewer.id,
+      lastDeleted: Boolean(last.deletedAt),
+      unread: unread.get(conversation.id) ?? 0,
+      canReply: canMessage(viewer, person),
+    });
+  }
+  return items.sort((a, b) => b.lastAt.localeCompare(a.lastAt));
 }
 
 export type Contact = { userId: string; name: string; gender: Gender; roleLabel: string };

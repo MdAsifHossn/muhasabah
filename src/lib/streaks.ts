@@ -1,5 +1,6 @@
 import type { Gender } from "@prisma/client";
 import { addDays } from "date-fns";
+import { unstable_cache } from "next/cache";
 
 import { buildReport, laterOf, reportEntrySelect, type ReportDay, type ReportItem } from "@/components/amalnama/report-data";
 import { getReportItems } from "@/lib/analytics";
@@ -90,12 +91,19 @@ export function computePrayerStreak(days: ReportDay[], gender: Gender | string |
   return { current: run, best, todayDone, todayTotal, label: streakLabel(gender), recent: marks.slice(-14) };
 }
 
-/** Loads a member's whole history and computes their prayer streak. */
-export async function loadPrayerStreak(member: { id: string; gender: Gender | string; joinedAt: Date }) {
+/** Streaks are the heaviest read (a year of entries per member). They are cached for a short time and dropped on every amalnama save. */
+export const STREAK_CACHE_TAG = "streaks";
+const STREAK_CACHE_SECONDS = 120;
+
+type Person = { id: string; gender: Gender | string; joinedAt: Date };
+type CachedPerson = { id: string; gender: string; joinedAt: string };
+const toCached = (member: Person): CachedPerson => ({ id: member.id, gender: String(member.gender), joinedAt: member.joinedAt.toISOString() });
+
+async function computePrayerStreakFor(member: CachedPerson) {
   const today = startOfBangladeshDay(getBangladeshToday());
   const first = await prisma.dailyAmalEntry.findFirst({ where: { userId: member.id }, orderBy: { date: "asc" }, select: { date: true } });
   if (!first) return computePrayerStreak([], member.gender, bangladeshDateKey(today));
-  const from = laterOf(startOfBangladeshDay(first.date), startOfBangladeshDay(member.joinedAt));
+  const from = laterOf(startOfBangladeshDay(first.date), startOfBangladeshDay(new Date(member.joinedAt)));
   const [items, entries] = await Promise.all([
     getReportItems(),
     prisma.dailyAmalEntry.findMany({ where: { userId: member.id, date: { gte: from, lte: today } }, orderBy: { date: "asc" }, select: reportEntrySelect }),
@@ -104,9 +112,20 @@ export async function loadPrayerStreak(member: { id: string; gender: Gender | st
   return computePrayerStreak(report.days, member.gender, bangladeshDateKey(today));
 }
 
-/** Streaks for many members at once (Ustadh board) — one query per collection. */
-export async function loadPrayerStreaks(members: { id: string; gender: Gender | string; joinedAt: Date }[]) {
-  const result = new Map<string, PrayerStreak | null>();
+const cachedPrayerStreak = unstable_cache(computePrayerStreakFor, ["prayer-streak"], { revalidate: STREAK_CACHE_SECONDS, tags: [STREAK_CACHE_TAG] });
+
+/** Straight from the database (used right after a save, when a cached value would be stale). */
+export async function loadFreshPrayerStreak(member: Person) {
+  return computePrayerStreakFor(toCached(member));
+}
+
+/** A member's whole-history prayer streak (cached for up to two minutes; every save refreshes it). */
+export async function loadPrayerStreak(member: Person) {
+  return cachedPrayerStreak(toCached(member));
+}
+
+async function computePrayerStreaksFor(members: CachedPerson[]): Promise<Record<string, PrayerStreak | null>> {
+  const result: Record<string, PrayerStreak | null> = {};
   if (members.length === 0) return result;
   const today = startOfBangladeshDay(getBangladeshToday());
   const todayKey = bangladeshDateKey(today);
@@ -120,16 +139,28 @@ export async function loadPrayerStreaks(members: { id: string; gender: Gender | 
     }),
   ]);
   const byUser = new Map<string, typeof entries>();
-  for (const entry of entries) byUser.set(entry.userId, [...(byUser.get(entry.userId) ?? []), entry]);
+  for (const entry of entries) {
+    const list = byUser.get(entry.userId);
+    if (list) list.push(entry);
+    else byUser.set(entry.userId, [entry]);
+  }
   for (const member of members) {
     const own = byUser.get(member.id) ?? [];
     if (own.length === 0) {
-      result.set(member.id, computePrayerStreak([], member.gender, todayKey));
+      result[member.id] = computePrayerStreak([], member.gender, todayKey);
       continue;
     }
-    const from = laterOf(startOfBangladeshDay(own[0].date), startOfBangladeshDay(member.joinedAt));
+    const from = laterOf(startOfBangladeshDay(own[0].date), startOfBangladeshDay(new Date(member.joinedAt)));
     const report = buildReport({ items, entries: own, gender: member.gender, start: from, end: today });
-    result.set(member.id, computePrayerStreak(report.days, member.gender, todayKey));
+    result[member.id] = computePrayerStreak(report.days, member.gender, todayKey);
   }
   return result;
+}
+
+const cachedPrayerStreaks = unstable_cache(computePrayerStreaksFor, ["prayer-streaks"], { revalidate: STREAK_CACHE_SECONDS, tags: [STREAK_CACHE_TAG] });
+
+/** Streaks for many members at once (Ustadh board, member list, leaderboard) — one cached batch. */
+export async function loadPrayerStreaks(members: Person[]) {
+  const record = await cachedPrayerStreaks(members.map(toCached));
+  return new Map(members.map((member) => [member.id, record[member.id] ?? null] as const));
 }
