@@ -95,7 +95,8 @@ export function buildReport({
     const answered = new Map((entry?.responses ?? []).map((response) => [response.amalItemId, response]));
 
     const dayItems = applicableItems(items, { gender, weekday, isPeriodDay, date }).filter(
-      (item) => (createdKey.get(item.id) ?? "") <= key && item.isActive,
+      // An amal made later (e.g. one split off an old amal) still shows on an earlier day that holds an answer for it.
+      (item) => ((createdKey.get(item.id) ?? "") <= key || answered.has(item.id)) && item.isActive,
     );
 
     const outcomes = new Map<string, { outcome: ItemOutcome; value: number | null }>();
