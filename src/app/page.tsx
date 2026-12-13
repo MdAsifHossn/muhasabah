@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 
 import { Reveal } from "@/components/fx/reveal";
+import { AppInstallSection } from "@/components/landing/app-install-section";
 import { AppDownloadLink } from "@/components/layout/app-download-link";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { AuthCta } from "@/components/layout/auth-cta";
@@ -176,6 +177,9 @@ export default async function HomePage() {
           </div>
         </Reveal>
       </section>
+
+      {/* ── Install the Android app ── */}
+      <AppInstallSection />
 
       {/* ── CTA ── */}
       <section className="mx-auto max-w-6xl px-3 py-12 sm:px-6 sm:py-20">
