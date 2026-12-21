@@ -32,29 +32,29 @@ const salah = (titleBn: string, extra: Partial<CatalogItem> = {}): CatalogItem =
 export const AMAL_CATALOG: CatalogItem[] = [
   // ── ফজর ──
   salah("ফজরের সুন্নাত"),
-  salah("ফজর — জামাতের সাথে তাকবীরে উলা", { legacy: ["ফজরের তাকবীরে উলা"], genderScope: MALE }),
+  salah("ফজর — তাকবীরে উলা", { legacy: ["ফজর — জামাতের সাথে তাকবীরে উলা", "ফজরের তাকবীরে উলা"], genderScope: MALE }),
   salah("ফজর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("ফজরের পর আয়াতুল কুরসী ও তিন তাসবীহ"),
+  salah("ফজরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["ফজরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
   salah("ইশরাকের নামাজ"),
   // ── যুহর ──
   salah("যুহরের আগের সুন্নাত", { legacy: ["যুহরের আগের ও পরের সুন্নাত"] }),
-  salah("যুহর — জামাতের সাথে তাকবীরে উলা", { legacy: ["যুহরের তাকবীরে উলা"], genderScope: MALE }),
+  salah("যুহর — তাকবীরে উলা", { legacy: ["যুহর — জামাতের সাথে তাকবীরে উলা", "যুহরের তাকবীরে উলা"], genderScope: MALE }),
   salah("যুহর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("যুহরের পর আয়াতুল কুরসী ও তিন তাসবীহ"),
+  salah("যুহরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["যুহরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
   salah("যুহরের পরের সুন্নাত"),
   // ── আসর ──
-  salah("আসর — জামাতের সাথে তাকবীরে উলা", { legacy: ["আসরের তাকবীরে উলা"], genderScope: MALE }),
+  salah("আসর — তাকবীরে উলা", { legacy: ["আসর — জামাতের সাথে তাকবীরে উলা", "আসরের তাকবীরে উলা"], genderScope: MALE }),
   salah("আসর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("আসরের পর আয়াতুল কুরসী ও তিন তাসবীহ"),
+  salah("আসরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["আসরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
   // ── মাগরিব ──
-  salah("মাগরিব — জামাতের সাথে তাকবীরে উলা", { legacy: ["মাগরিবের তাকবীরে উলা"], genderScope: MALE }),
+  salah("মাগরিব — তাকবীরে উলা", { legacy: ["মাগরিব — জামাতের সাথে তাকবীরে উলা", "মাগরিবের তাকবীরে উলা"], genderScope: MALE }),
   salah("মাগরিব — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("মাগরিবের পর আয়াতুল কুরসী ও তিন তাসবীহ"),
+  salah("মাগরিবের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["মাগরিবের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
   salah("মাগরিবের সুন্নাত"),
   // ── ইশা ──
-  salah("ইশা — জামাতের সাথে তাকবীরে উলা", { legacy: ["ইশার তাকবীরে উলা"], genderScope: MALE }),
+  salah("ইশা — তাকবীরে উলা", { legacy: ["ইশা — জামাতের সাথে তাকবীরে উলা", "ইশার তাকবীরে উলা"], genderScope: MALE }),
   salah("ইশা — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("ইশার পর আয়াতুল কুরসী ও তিন তাসবীহ"),
+  salah("ইশার পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["ইশার পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
   salah("ইশার সুন্নাত", { legacy: ["ইশার সুন্নাত ও বিতর"] }),
   salah("বিতরের নামাজ"),
   salah("তাহাজ্জুদ"),
@@ -148,13 +148,13 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
     const adoptable = matches.length ? undefined : ustadhMade.find((row) => !adopted.has(row.id) && norm(row.titleBn) === norm(item.titleBn));
     const existing = matches[0] ?? adoptable;
     if (adoptable) adopted.add(adoptable.id);
-    // Extra copies of the same amal: drop them only if no entry ever used them.
+    // Extra copies of the same amal: drop them if no entry ever used them, otherwise switch them off
+    // (kept for past reports) so a member never sees the same amal twice.
     for (const duplicate of matches.slice(1)) {
       const used = await prisma.dailyAmalEntry.count({ where: { responses: { some: { amalItemId: duplicate.id } } } });
-      if (!used) {
-        await prisma.amalItem.delete({ where: { id: duplicate.id } });
-        removed += 1;
-      }
+      if (!used) await prisma.amalItem.delete({ where: { id: duplicate.id } });
+      else await prisma.amalItem.update({ where: { id: duplicate.id }, data: { isActive: false } });
+      removed += 1;
     }
     const data = {
       titleBn: item.titleBn,
