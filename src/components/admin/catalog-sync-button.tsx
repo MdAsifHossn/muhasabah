@@ -17,7 +17,7 @@ export function CatalogSyncButton() {
       variant="outline"
       disabled={isPending}
       onClick={() => {
-        if (!window.confirm("মূল আমল তালিকা (ভাই/বোন/জুমা) পুনরায় প্রয়োগ করবেন? মূল আমলগুলোর নাম, পয়েন্ট ও ক্রম ডিফল্টে ফিরবে; উস্তাদদের যোগ করা আমল অপরিবর্তিত থাকবে।")) return;
+        if (!window.confirm("মূল আমল তালিকা (ভাই/বোন/জুমা) পুনরায় প্রয়োগ করবেন? মূল আমলগুলোর পয়েন্ট, ধরন ও ক্রম ডিফল্টে ফিরবে; আপনার দেওয়া নাম ও চালু/বন্ধ অবস্থা যেমন আছে থাকবে। উস্তাদদের যোগ করা আমল অপরিবর্তিত থাকবে।")) return;
         startTransition(async () => {
           try {
             const result = await resyncAmalCatalog();

@@ -20,7 +20,9 @@ type RuleContext = { gender: unknown; weekday: Weekday | string; isPeriodDay?: b
 
 /** The single নফল রোজা amal (recognised by its title, NFC-normalised). */
 export const NAFL_FASTING_TITLE = "নফল রোজা";
-export const isNaflFastingItem = (item: { titleBn?: string | null }) => (item.titleBn ?? "").normalize("NFC").trim() === NAFL_FASTING_TITLE.normalize("NFC");
+/** Also found by its catalog key, so the rule keeps working if the name is changed in the admin panel. */
+export const isNaflFastingItem = (item: { titleBn?: string | null; catalogKey?: string | null }) =>
+  item.catalogKey === "nafl-roza" || (item.titleBn ?? "").normalize("NFC").trim() === NAFL_FASTING_TITLE.normalize("NFC");
 
 /** Why নফল রোজা applies on this day ("সোমবার", "আরাফার দিন" …), or null. */
 export function naflFastingReasonFor(date: Date) {

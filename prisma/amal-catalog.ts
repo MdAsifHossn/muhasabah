@@ -12,6 +12,12 @@ import { AmalAudience, AmalCategory, AmalInputType, type PrismaClient, Weekday }
  * history keeps pointing at the same id) instead of being duplicated.
  */
 export type CatalogItem = {
+  /**
+   * Fixed id of this amal, stored on its row as `catalogKey`. The sync finds the row by it, so a name changed in the
+   * admin panel stays and never makes a second copy. Never change or reuse a key.
+   */
+  key: string;
+  /** Name for a new row only; an existing row keeps the name set in the admin panel. */
   titleBn: string;
   legacy?: string[];
   category: AmalCategory;
@@ -27,83 +33,83 @@ export type CatalogItem = {
 };
 
 const { MALE, FEMALE } = AmalAudience;
-const salah = (titleBn: string, extra: Partial<CatalogItem> = {}): CatalogItem => ({ titleBn, category: AmalCategory.SALAH, exemptOnPeriod: true, ...extra });
+const salah = (key: string, titleBn: string, extra: Partial<CatalogItem> = {}): CatalogItem => ({ key, titleBn, category: AmalCategory.SALAH, exemptOnPeriod: true, ...extra });
 
 export const AMAL_CATALOG: CatalogItem[] = [
   // ── ফজর ──
-  salah("ফজরের সুন্নাত"),
-  salah("ফজর — তাকবীরে উলা", { legacy: ["ফজর — জামাতের সাথে তাকবীরে উলা", "ফজরের তাকবীরে উলা"], genderScope: MALE }),
-  salah("ফজর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("ফজরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["ফজরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
-  salah("ইশরাকের নামাজ"),
+  salah("fajr-sunnah", "ফজরের সুন্নাত"),
+  salah("fajr-takbir", "ফজর — তাকবীরে উলা", { legacy: ["ফজর — জামাতের সাথে তাকবীরে উলা", "ফজরের তাকবীরে উলা"], genderScope: MALE }),
+  salah("fajr-awwal", "ফজর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
+  salah("fajr-kursi", "ফজরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["ফজরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
+  salah("ishraq", "ইশরাকের নামাজ"),
   // ── যুহর ──
-  salah("যুহরের আগের সুন্নাত", { legacy: ["যুহরের আগের ও পরের সুন্নাত"] }),
-  salah("যুহর — তাকবীরে উলা", { legacy: ["যুহর — জামাতের সাথে তাকবীরে উলা", "যুহরের তাকবীরে উলা"], genderScope: MALE }),
-  salah("যুহর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("যুহরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["যুহরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
-  salah("যুহরের পরের সুন্নাত"),
+  salah("zuhr-sunnah-before", "যুহরের আগের সুন্নাত", { legacy: ["যুহরের আগের ও পরের সুন্নাত"] }),
+  salah("zuhr-takbir", "যুহর — তাকবীরে উলা", { legacy: ["যুহর — জামাতের সাথে তাকবীরে উলা", "যুহরের তাকবীরে উলা"], genderScope: MALE }),
+  salah("zuhr-awwal", "যুহর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
+  salah("zuhr-kursi", "যুহরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["যুহরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
+  salah("zuhr-sunnah-after", "যুহরের পরের সুন্নাত"),
   // ── আসর ──
-  salah("আসর — তাকবীরে উলা", { legacy: ["আসর — জামাতের সাথে তাকবীরে উলা", "আসরের তাকবীরে উলা"], genderScope: MALE }),
-  salah("আসর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("আসরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["আসরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
+  salah("asr-takbir", "আসর — তাকবীরে উলা", { legacy: ["আসর — জামাতের সাথে তাকবীরে উলা", "আসরের তাকবীরে উলা"], genderScope: MALE }),
+  salah("asr-awwal", "আসর — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
+  salah("asr-kursi", "আসরের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["আসরের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
   // ── মাগরিব ──
-  salah("মাগরিব — তাকবীরে উলা", { legacy: ["মাগরিব — জামাতের সাথে তাকবীরে উলা", "মাগরিবের তাকবীরে উলা"], genderScope: MALE }),
-  salah("মাগরিব — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("মাগরিবের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["মাগরিবের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
-  salah("মাগরিবের সুন্নাত"),
+  salah("maghrib-takbir", "মাগরিব — তাকবীরে উলা", { legacy: ["মাগরিব — জামাতের সাথে তাকবীরে উলা", "মাগরিবের তাকবীরে উলা"], genderScope: MALE }),
+  salah("maghrib-awwal", "মাগরিব — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
+  salah("maghrib-kursi", "মাগরিবের পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["মাগরিবের পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
+  salah("maghrib-sunnah", "মাগরিবের সুন্নাত"),
   // ── ইশা ──
-  salah("ইশা — তাকবীরে উলা", { legacy: ["ইশা — জামাতের সাথে তাকবীরে উলা", "ইশার তাকবীরে উলা"], genderScope: MALE }),
-  salah("ইশা — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
-  salah("ইশার পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["ইশার পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
-  salah("ইশার সুন্নাত", { legacy: ["ইশার সুন্নাত ও বিতর"] }),
-  salah("বিতরের নামাজ"),
-  salah("তাহাজ্জুদ"),
+  salah("isha-takbir", "ইশা — তাকবীরে উলা", { legacy: ["ইশা — জামাতের সাথে তাকবীরে উলা", "ইশার তাকবীরে উলা"], genderScope: MALE }),
+  salah("isha-awwal", "ইশা — আউয়াল ওয়াক্তে আদায়", { genderScope: FEMALE }),
+  salah("isha-kursi", "ইশার পর আয়াতুল কুরসী ও ৩ তাসবীহ", { legacy: ["ইশার পর আয়াতুল কুরসী ও তিন তাসবীহ"] }),
+  salah("isha-sunnah", "ইশার সুন্নাত", { legacy: ["ইশার সুন্নাত ও বিতর"] }),
+  salah("witr", "বিতরের নামাজ"),
+  salah("tahajjud", "তাহাজ্জুদ"),
 
   // ── জুমার বিশেষ আমল (শুধু শুক্রবার) ──
-  { titleBn: "জুমার দিনের গোসল, পরিচ্ছন্নতা ও সুগন্ধি", category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, genderScope: MALE },
-  { titleBn: "আগেভাগে মসজিদে গিয়ে জুমা আদায়", legacy: ["আগেভাগে মসজিদে গিয়ে জুমার নামাজ আদায়"], category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, genderScope: MALE, points: 2 },
-  { titleBn: "মনোযোগ দিয়ে খুতবা শোনা", category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, genderScope: MALE },
-  { titleBn: "সূরা কাহাফ তিলাওয়াত", legacy: ["শুক্রবার সূরা কাহাফের তিলাওয়াত"], category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, points: 2, exemptOnPeriod: true },
-  { titleBn: "দরূদ শরীফ পাঠ", legacy: ["বেশি বেশি দরূদ শরীফ পাঠ"], category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, inputType: AmalInputType.COUNT, targetValue: 100, unit: "বার", points: 2 },
-  { titleBn: "আসর থেকে মাগরিব পর্যন্ত দোয়ায় মশগুল থাকা", category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY },
+  { key: "jumuah-ghusl", titleBn: "জুমার দিনের গোসল, পরিচ্ছন্নতা ও সুগন্ধি", category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, genderScope: MALE },
+  { key: "jumuah-early", titleBn: "আগেভাগে মসজিদে গিয়ে জুমা আদায়", legacy: ["আগেভাগে মসজিদে গিয়ে জুমার নামাজ আদায়"], category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, genderScope: MALE, points: 2 },
+  { key: "jumuah-khutbah", titleBn: "মনোযোগ দিয়ে খুতবা শোনা", category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, genderScope: MALE },
+  { key: "jumuah-kahf", titleBn: "সূরা কাহাফ তিলাওয়াত", legacy: ["শুক্রবার সূরা কাহাফের তিলাওয়াত"], category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, points: 2, exemptOnPeriod: true },
+  { key: "jumuah-durud", titleBn: "দরূদ শরীফ পাঠ", legacy: ["বেশি বেশি দরূদ শরীফ পাঠ"], category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY, inputType: AmalInputType.COUNT, targetValue: 100, unit: "বার", points: 2 },
+  { key: "jumuah-dua", titleBn: "আসর থেকে মাগরিব পর্যন্ত দোয়ায় মশগুল থাকা", category: AmalCategory.JUMUAH, specificDay: Weekday.FRIDAY },
 
   // ── নফল রোজা — শুধু সুন্নাত রোজার দিনে দেখায় (সোম/বৃহস্পতি, আরাফা, আশুরা, আইয়ামে বীজ, শাওয়াল);
-  //    নিয়মটি src/lib/amal-rules.ts-এ, শিরোনাম দিয়ে চেনা হয় — শিরোনাম বদলাবেন না। ──
-  { titleBn: "নফল রোজা", legacy: ["সোমবারের নফল রোজা", "বৃহস্পতিবারের নফল রোজা", "আজকের নফল রোজা (সোম/বৃহস্পতি/আইয়ামে বীজ)"], category: AmalCategory.SUNNAH, points: 3, exemptOnPeriod: true },
+  //    নিয়মটি src/lib/amal-rules.ts-এ, key "nafl-roza" দিয়ে চেনা হয়। ──
+  { key: "nafl-roza", titleBn: "নফল রোজা", legacy: ["সোমবারের নফল রোজা", "বৃহস্পতিবারের নফল রোজা", "আজকের নফল রোজা (সোম/বৃহস্পতি/আইয়ামে বীজ)"], category: AmalCategory.SUNNAH, points: 3, exemptOnPeriod: true },
 
   // ── কুরআন ──
-  { titleBn: "কুরআন তিলাওয়াত", legacy: ["আধা ঘণ্টার অধিক কুরআন তিলাওয়াত"], category: AmalCategory.QURAN, inputType: AmalInputType.MINUTES, targetValue: 30, unit: "মিনিট", points: 2, exemptOnPeriod: true },
-  { titleBn: "কুরআনের তরজমা পাঠ", legacy: ["তরজমা পাঠের পরিমাণ"], category: AmalCategory.QURAN, inputType: AmalInputType.AYAT, targetValue: 10, unit: "আয়াত", points: 2 },
+  { key: "quran-tilawat", titleBn: "কুরআন তিলাওয়াত", legacy: ["আধা ঘণ্টার অধিক কুরআন তিলাওয়াত"], category: AmalCategory.QURAN, inputType: AmalInputType.MINUTES, targetValue: 30, unit: "মিনিট", points: 2, exemptOnPeriod: true },
+  { key: "quran-tarjama", titleBn: "কুরআনের তরজমা পাঠ", legacy: ["তরজমা পাঠের পরিমাণ"], category: AmalCategory.QURAN, inputType: AmalInputType.AYAT, targetValue: 10, unit: "আয়াত", points: 2 },
 
   // ── যিকির ও দোয়া ──
-  { titleBn: "সকাল-সন্ধ্যার মাসনুন যিকির", category: AmalCategory.DHIKR },
-  { titleBn: "আল্লাহর কাছে মুনাজাত ও দোয়া", legacy: ["অধিক মুনাজাত করা"], category: AmalCategory.DHIKR },
-  { titleBn: "নির্ধারিত যিকির", legacy: ["প্রতিদিন ৭০০ বার নির্ধারিত যিকির"], category: AmalCategory.DHIKR, inputType: AmalInputType.COUNT, targetValue: 700, unit: "বার", points: 2 },
+  { key: "morning-evening-zikr", titleBn: "সকাল-সন্ধ্যার মাসনুন যিকির", category: AmalCategory.DHIKR },
+  { key: "munajat", titleBn: "আল্লাহর কাছে মুনাজাত ও দোয়া", legacy: ["অধিক মুনাজাত করা"], category: AmalCategory.DHIKR },
+  { key: "fixed-zikr", titleBn: "নির্ধারিত যিকির", legacy: ["প্রতিদিন ৭০০ বার নির্ধারিত যিকির"], category: AmalCategory.DHIKR, inputType: AmalInputType.COUNT, targetValue: 700, unit: "বার", points: 2 },
 
   // ── সুন্নাহ ──
   // টিক দেওয়া যায়, অথবা কতবার মিসওয়াক করেছেন লেখা যায় (src/lib/amal-tick.ts); একবার করলেই পূর্ণ। আগের টিক টিকই থাকে (migrateAmalData)।
-  { titleBn: "অজুর আগে মিসওয়াক করা", legacy: ["প্রত্যেক অজুর পূর্বে মিসওয়াক করা"], category: AmalCategory.SUNNAH, inputType: AmalInputType.COUNT, targetValue: 1, unit: "বার" },
-  { titleBn: "দৈনন্দিন কাজে মাসনুন দোয়া পড়া", legacy: ["প্রত্যেক কাজে মাসনুন দুয়ার আমল"], category: AmalCategory.SUNNAH },
+  { key: "miswak", titleBn: "অজুর আগে মিসওয়াক করা", legacy: ["প্রত্যেক অজুর পূর্বে মিসওয়াক করা"], category: AmalCategory.SUNNAH, inputType: AmalInputType.COUNT, targetValue: 1, unit: "বার" },
+  { key: "masnun-dua", titleBn: "দৈনন্দিন কাজে মাসনুন দোয়া পড়া", legacy: ["প্রত্যেক কাজে মাসনুন দুয়ার আমল"], category: AmalCategory.SUNNAH },
 
   // ── আত্মসংযম ──
-  { titleBn: "শরয়ী পর্দা রক্ষা করা", category: AmalCategory.SELF_DISCIPLINE, genderScope: FEMALE },
-  { titleBn: "দৃষ্টির হেফাজত করা", legacy: ["পাপে দৃষ্টি না দেওয়া"], category: AmalCategory.SELF_DISCIPLINE },
-  { titleBn: "মোবাইলের অপ্রয়োজনীয় ব্যবহার থেকে বিরত থাকা", legacy: ["অতিরিক্ত মোবাইল ব্যবহার না করা"], category: AmalCategory.SELF_DISCIPLINE },
+  { key: "purdah", titleBn: "শরয়ী পর্দা রক্ষা করা", category: AmalCategory.SELF_DISCIPLINE, genderScope: FEMALE },
+  { key: "guard-gaze", titleBn: "দৃষ্টির হেফাজত করা", legacy: ["পাপে দৃষ্টি না দেওয়া"], category: AmalCategory.SELF_DISCIPLINE },
+  { key: "mobile", titleBn: "অপ্রয়োজনে মোবাইল না চালানো", legacy: ["মোবাইলের অপ্রয়োজনীয় ব্যবহার থেকে বিরত থাকা", "অতিরিক্ত মোবাইল ব্যবহার না করা"], category: AmalCategory.SELF_DISCIPLINE },
 
   // ── আখলাক ──
   // আগে একটাই আমল ছিল "গীবত ও অনর্থক কথা থেকে বিরত থাকা" — এখন দুটো। আগের জমা দেওয়া দিনে দুটোতেই টিক (migrateAmalData)।
-  { titleBn: "গীবত থেকে বিরত থাকা", legacy: ["গীবত ও অনর্থক কথা থেকে বিরত থাকা", "কারও গীবত বা অপ্রয়োজনীয় কথা না বলা"], category: AmalCategory.CHARACTER },
-  { titleBn: "অনর্থক কথা থেকে বিরত থাকা", category: AmalCategory.CHARACTER },
-  { titleBn: "রাগ নিয়ন্ত্রণে রাখা", legacy: ["রাগ প্রকাশ না করা"], category: AmalCategory.CHARACTER },
-  { titleBn: "পরিবারের সাথে ভালো ব্যবহার", category: AmalCategory.CHARACTER },
-  { titleBn: "আত্মীয়দের খোঁজ নেওয়া", category: AmalCategory.CHARACTER },
+  { key: "no-gibot", titleBn: "গীবত থেকে বিরত থাকা", legacy: ["গীবত ও অনর্থক কথা থেকে বিরত থাকা", "কারও গীবত বা অপ্রয়োজনীয় কথা না বলা"], category: AmalCategory.CHARACTER },
+  { key: "no-idle-talk", titleBn: "অনর্থক কথা থেকে বিরত থাকা", category: AmalCategory.CHARACTER },
+  { key: "anger", titleBn: "রাগ নিয়ন্ত্রণে রাখা", legacy: ["রাগ প্রকাশ না করা"], category: AmalCategory.CHARACTER },
+  { key: "family", titleBn: "পরিবারের সাথে ভালো ব্যবহার", category: AmalCategory.CHARACTER },
+  { key: "relatives", titleBn: "আত্মীয়দের খোঁজ নেওয়া", category: AmalCategory.CHARACTER },
 
   // ── খেদমত ──
-  { titleBn: "মানুষের উপকার ও খেদমত করা", legacy: ["কারও উপকার / খেদমত / সেবা করা"], category: AmalCategory.SERVICE },
-  { titleBn: "ঘরের কাজে সহযোগিতা করা", legacy: ["ঘরের কাজে সাহায্য করা"], category: AmalCategory.SERVICE },
+  { key: "service", titleBn: "মানুষের উপকার ও খেদমত করা", legacy: ["কারও উপকার / খেদমত / সেবা করা"], category: AmalCategory.SERVICE },
+  { key: "housework", titleBn: "ঘরের কাজে সহযোগিতা করা", legacy: ["ঘরের কাজে সাহায্য করা"], category: AmalCategory.SERVICE },
 
   // ── অধ্যয়ন ──
-  { titleBn: "দ্বীনি বই পাঠ", legacy: ["দ্বীনি বই পাঠের পরিমাণ"], category: AmalCategory.READING, inputType: AmalInputType.PAGES, targetValue: 10, unit: "পৃষ্ঠা", points: 2 },
+  { key: "dini-boi", titleBn: "দ্বীনি বই পাঠ", legacy: ["দ্বীনি বই পাঠের পরিমাণ"], category: AmalCategory.READING, inputType: AmalInputType.PAGES, targetValue: 10, unit: "পৃষ্ঠা", points: 2 },
 ];
 
 /**
@@ -121,10 +127,13 @@ const RENAMED_LEGACY: Record<string, string> = {};
 
 /**
  * Idempotently brings the system amal list in line with the catalog.
- * - System rows (`createdById` empty) are matched by title / legacy title. If a catalog amal has no system row but
- *   Ustadhji already created one with the same title (NFC-compared), that row is ADOPTED (made a system row) instead of
- *   creating a second copy. Other Ustadh-made items keep their settings and are ordered after the catalog.
+ * - Each catalog amal is found by its fixed key (`catalogKey` on the row). A row without a key yet (lists made before
+ *   keys existed) is found once by its title / legacy titles and gets the key. If there is no system row but Ustadhji
+ *   made one with the same title, that row is ADOPTED instead of creating a second copy.
+ * - The NAME of an existing row is never changed: the name set in the admin panel stays. Category, type, target,
+ *   points, audience, day and order go back to the catalog's values.
  * - `isActive` of an existing row is never changed (an amal Ustadhji switched off stays off; it is hidden everywhere).
+ * - A second row for the same amal is deleted if no entry used it, otherwise switched off.
  */
 export async function syncAmalCatalog(prisma: PrismaClient) {
   let created = 0;
@@ -134,30 +143,35 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
   // titles are compared after NFC normalisation — never by raw string equality.
   const norm = (value: string) => value.normalize("NFC").trim();
   // (MongoDB: `createdById: null` misses rows where the field was never set, so everything is loaded and filtered here.)
-  const everything = await prisma.amalItem.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, titleBn: true, createdById: true } });
+  const everything = await prisma.amalItem.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, titleBn: true, createdById: true, catalogKey: true } });
   const rows = everything.filter((row) => row.createdById == null);
   const ustadhMade = everything.filter((row) => row.createdById != null);
-  const adopted = new Set<string>();
+  const taken = new Set<string>();
+
+  // A used duplicate is kept switched off with a "retired:" key, so it is never matched again.
+  const dropDuplicate = async (id: string, key: string) => {
+    const used = await prisma.dailyAmalEntry.count({ where: { responses: { some: { amalItemId: id } } } });
+    if (!used) await prisma.amalItem.delete({ where: { id } });
+    else await prisma.amalItem.update({ where: { id }, data: { isActive: false, catalogKey: `retired:${key}` } });
+    removed += 1;
+  };
 
   for (const [index, item] of AMAL_CATALOG.entries()) {
     const titles = new Set(
       [item.titleBn, ...(item.legacy ?? []), ...Object.entries(RENAMED_LEGACY).filter(([, to]) => to === item.titleBn).map(([from]) => from)].map(norm),
     );
-    const matches = rows.filter((row) => titles.has(norm(row.titleBn)));
-    // No system row: take over the Ustadh-made row with the same title rather than creating a duplicate.
-    const adoptable = matches.length ? undefined : ustadhMade.find((row) => !adopted.has(row.id) && norm(row.titleBn) === norm(item.titleBn));
+    const keyed = rows.filter((row) => row.catalogKey === item.key && !taken.has(row.id));
+    // Rows without a key are matched by name — only once, to give them the key.
+    const unkeyed = rows.filter((row) => !taken.has(row.id) && !row.catalogKey && titles.has(norm(row.titleBn)));
+    const matches = [...keyed, ...unkeyed];
+    const adoptable = matches.length ? undefined : ustadhMade.find((row) => !taken.has(row.id) && norm(row.titleBn) === norm(item.titleBn));
     const existing = matches[0] ?? adoptable;
-    if (adoptable) adopted.add(adoptable.id);
-    // Extra copies of the same amal: drop them if no entry ever used them, otherwise switch them off
-    // (kept for past reports) so a member never sees the same amal twice.
+    if (existing) taken.add(existing.id);
     for (const duplicate of matches.slice(1)) {
-      const used = await prisma.dailyAmalEntry.count({ where: { responses: { some: { amalItemId: duplicate.id } } } });
-      if (!used) await prisma.amalItem.delete({ where: { id: duplicate.id } });
-      else await prisma.amalItem.update({ where: { id: duplicate.id }, data: { isActive: false } });
-      removed += 1;
+      taken.add(duplicate.id);
+      await dropDuplicate(duplicate.id, item.key);
     }
     const data = {
-      titleBn: item.titleBn,
       category: item.category,
       inputType: item.inputType ?? AmalInputType.BOOLEAN,
       targetValue: item.targetValue ?? null,
@@ -167,13 +181,14 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
       specificDay: item.specificDay ?? null,
       exemptOnPeriod: item.exemptOnPeriod ?? false,
       order: (index + 1) * 10,
+      catalogKey: item.key,
     };
     if (existing) {
-      // `isActive` is deliberately absent from `data`: an existing row keeps its on/off state.
+      // `titleBn` and `isActive` are deliberately absent: an existing row keeps its name and on/off state.
       await prisma.amalItem.update({ where: { id: existing.id }, data: adoptable ? { ...data, createdById: null } : data });
       updated += 1;
     } else {
-      await prisma.amalItem.create({ data: { ...data, isActive: true, createdById: null } });
+      await prisma.amalItem.create({ data: { ...data, titleBn: item.titleBn, isActive: true, createdById: null } });
       created += 1;
     }
   }
@@ -186,8 +201,8 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
   // Removed system amals: delete the rows entirely.
   const removedTitles = new Set(REMOVED_TITLES.map(norm));
   // (MongoDB: `createdById: null` misses rows where the field was never set, so filter here.)
-  const allRows = await prisma.amalItem.findMany({ select: { id: true, titleBn: true, createdById: true } });
-  for (const row of allRows.filter((candidate) => candidate.createdById == null && removedTitles.has(norm(candidate.titleBn)))) {
+  const allRows = await prisma.amalItem.findMany({ select: { id: true, titleBn: true, createdById: true, catalogKey: true } });
+  for (const row of allRows.filter((candidate) => candidate.createdById == null && !candidate.catalogKey && removedTitles.has(norm(candidate.titleBn)))) {
     await prisma.amalItem.delete({ where: { id: row.id } });
     removed += 1;
   }
@@ -207,11 +222,13 @@ export async function migrateAmalData(prisma: PrismaClient) {
   const norm = (value: string) => value.normalize("NFC").trim();
   const round2 = (n: number) => Math.round(n * 100) / 100;
   const pct = (score: number, max: number) => (max <= 0 ? 0 : Math.round(Math.min(Math.max(score / max, 0), 1) * 10000) / 100);
-  const items = await prisma.amalItem.findMany({ select: { id: true, titleBn: true, points: true, createdAt: true, createdById: true } });
-  const system = (title: string) => items.filter((item) => item.createdById == null && norm(item.titleBn) === norm(title));
-  const miswak = system("অজুর আগে মিসওয়াক করা")[0];
-  const gibot = system("গীবত থেকে বিরত থাকা")[0];
-  const idle = system("অনর্থক কথা থেকে বিরত থাকা")[0];
+  const items = await prisma.amalItem.findMany({ select: { id: true, titleBn: true, points: true, createdAt: true, createdById: true, catalogKey: true } });
+  // Found by catalog key (names can be changed in the admin panel), or by the original name before keys were set.
+  const system = (key: string, title: string) =>
+    items.find((item) => item.createdById == null && item.catalogKey === key) ?? items.find((item) => item.createdById == null && !item.catalogKey && norm(item.titleBn) === norm(title));
+  const miswak = system("miswak", "অজুর আগে মিসওয়াক করা");
+  const gibot = system("no-gibot", "গীবত থেকে বিরত থাকা");
+  const idle = system("no-idle-talk", "অনর্থক কথা থেকে বিরত থাকা");
   let miswakDays = 0;
   let splitDays = 0;
 

@@ -231,6 +231,9 @@ model AmalItem {
   specificDay    Weekday?
   /// Creator of the item. `null` means the system/admin seed default list.
   createdById    String?       @db.ObjectId
+  /// System amals: the fixed key of its entry in prisma/amal-catalog.ts. The catalog sync finds the row by this,
+  /// so a name changed in the admin panel is kept.
+  catalogKey     String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
