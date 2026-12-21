@@ -21,7 +21,7 @@ export function CatalogSyncButton() {
         startTransition(async () => {
           try {
             const result = await resyncAmalCatalog();
-            toast.success(`সম্পন্ন: ${result.updated}টি আপডেট, ${result.created}টি নতুন, ${result.removed}টি ডুপ্লিকেট সরানো হয়েছে।`);
+            toast.success(`সম্পন্ন: ${result.updated}টি আপডেট, ${result.created}টি নতুন, ${result.removed}টি ডুপ্লিকেট সরানো হয়েছে।` + (result.miswakDays || result.splitDays ? ` পুরনো হিসাব ঠিক করা হলো: মিসওয়াক ${result.miswakDays} দিন, গীবত/অনর্থক কথা ${result.splitDays} দিন।` : ""));
             router.refresh();
           } catch (error) {
             toast.error(actionErrorMessage(error, "সিঙ্ক করা যায়নি।"));

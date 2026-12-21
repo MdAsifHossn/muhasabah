@@ -81,7 +81,8 @@ export const AMAL_CATALOG: CatalogItem[] = [
   { titleBn: "নির্ধারিত যিকির", legacy: ["প্রতিদিন ৭০০ বার নির্ধারিত যিকির"], category: AmalCategory.DHIKR, inputType: AmalInputType.COUNT, targetValue: 700, unit: "বার", points: 2 },
 
   // ── সুন্নাহ ──
-  { titleBn: "অজুর আগে মিসওয়াক করা", legacy: ["প্রত্যেক অজুর পূর্বে মিসওয়াক করা"], category: AmalCategory.SUNNAH },
+  // কতবার মিসওয়াক করেছেন লেখা যায়; একবার করলেই পূর্ণ (পাশের "সম্পন্ন" বোতাম)। আগের টিক = ১ বার (migrateAmalData)।
+  { titleBn: "অজুর আগে মিসওয়াক করা", legacy: ["প্রত্যেক অজুর পূর্বে মিসওয়াক করা"], category: AmalCategory.SUNNAH, inputType: AmalInputType.COUNT, targetValue: 1, unit: "বার" },
   { titleBn: "দৈনন্দিন কাজে মাসনুন দোয়া পড়া", legacy: ["প্রত্যেক কাজে মাসনুন দুয়ার আমল"], category: AmalCategory.SUNNAH },
 
   // ── আত্মসংযম ──
@@ -90,7 +91,9 @@ export const AMAL_CATALOG: CatalogItem[] = [
   { titleBn: "মোবাইলের অপ্রয়োজনীয় ব্যবহার থেকে বিরত থাকা", legacy: ["অতিরিক্ত মোবাইল ব্যবহার না করা"], category: AmalCategory.SELF_DISCIPLINE },
 
   // ── আখলাক ──
-  { titleBn: "গীবত ও অনর্থক কথা থেকে বিরত থাকা", legacy: ["কারও গীবত বা অপ্রয়োজনীয় কথা না বলা"], category: AmalCategory.CHARACTER },
+  // আগে একটাই আমল ছিল "গীবত ও অনর্থক কথা থেকে বিরত থাকা" — এখন দুটো। আগের জমা দেওয়া দিনে দুটোতেই টিক (migrateAmalData)।
+  { titleBn: "গীবত থেকে বিরত থাকা", legacy: ["গীবত ও অনর্থক কথা থেকে বিরত থাকা", "কারও গীবত বা অপ্রয়োজনীয় কথা না বলা"], category: AmalCategory.CHARACTER },
+  { titleBn: "অনর্থক কথা থেকে বিরত থাকা", category: AmalCategory.CHARACTER },
   { titleBn: "রাগ নিয়ন্ত্রণে রাখা", legacy: ["রাগ প্রকাশ না করা"], category: AmalCategory.CHARACTER },
   { titleBn: "পরিবারের সাথে ভালো ব্যবহার", category: AmalCategory.CHARACTER },
   { titleBn: "আত্মীয়দের খোঁজ নেওয়া", category: AmalCategory.CHARACTER },
@@ -189,4 +192,66 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
     removed += 1;
   }
   return { created, updated, removed, total: AMAL_CATALOG.length };
+}
+
+type StoredResponse = { amalItemId: string; valueBoolean?: boolean | null; valueNumber?: number | null; valueText?: string | null; score: number; maxScore: number };
+
+/**
+ * One-time data fixes that go with catalog changes. Safe to run again and again (each step skips what is done):
+ * - মিসওয়াক became a count: an old tick becomes "১ বার", an old blank "০".
+ * - "গীবত ও অনর্থক কথা" was split in two: on every day submitted before the split, both get a tick.
+ * Runs after [syncAmalCatalog] (the Admin's "ক্যাটালগ সিঙ্ক" button).
+ */
+export async function migrateAmalData(prisma: PrismaClient) {
+  const norm = (value: string) => value.normalize("NFC").trim();
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const pct = (score: number, max: number) => (max <= 0 ? 0 : Math.round(Math.min(Math.max(score / max, 0), 1) * 10000) / 100);
+  const items = await prisma.amalItem.findMany({ select: { id: true, titleBn: true, points: true, createdAt: true, createdById: true } });
+  const system = (title: string) => items.filter((item) => item.createdById == null && norm(item.titleBn) === norm(title));
+  const miswak = system("অজুর আগে মিসওয়াক করা")[0];
+  const gibot = system("গীবত থেকে বিরত থাকা")[0];
+  const idle = system("অনর্থক কথা থেকে বিরত থাকা")[0];
+  let miswakDays = 0;
+  let splitDays = 0;
+
+  if (miswak) {
+    const entries = await prisma.dailyAmalEntry.findMany({ where: { responses: { some: { amalItemId: miswak.id } } }, select: { id: true, responses: true } });
+    for (const entry of entries) {
+      const responses = entry.responses as StoredResponse[];
+      const old = responses.find((r) => r.amalItemId === miswak.id);
+      if (!old || old.valueNumber != null) continue;
+      const next = responses.map((r) => (r.amalItemId === miswak.id ? { ...r, valueNumber: r.valueBoolean ? 1 : 0, valueBoolean: null } : r));
+      await prisma.dailyAmalEntry.update({ where: { id: entry.id }, data: { responses: next } });
+      miswakDays += 1;
+    }
+  }
+
+  if (gibot && idle) {
+    // Days saved before the new amal existed (submitted or locked); a day that already has an answer for it is left alone.
+    const entries = await prisma.dailyAmalEntry.findMany({
+      where: { status: { in: ["SUBMITTED", "LOCKED"] }, date: { lt: idle.createdAt } },
+      select: { id: true, responses: true, totalScore: true, maxPossibleScore: true },
+    });
+    for (const entry of entries) {
+      const responses = [...(entry.responses as StoredResponse[])];
+      if (responses.some((r) => r.amalItemId === idle.id)) continue;
+      let totalScore = entry.totalScore;
+      let maxPossibleScore = entry.maxPossibleScore;
+      const i = responses.findIndex((r) => r.amalItemId === gibot.id);
+      if (i >= 0) {
+        totalScore += gibot.points - responses[i].score;
+        responses[i] = { ...responses[i], valueBoolean: true, score: gibot.points, maxScore: gibot.points };
+      } else {
+        responses.push({ amalItemId: gibot.id, valueBoolean: true, valueNumber: null, valueText: null, score: gibot.points, maxScore: gibot.points });
+        totalScore += gibot.points;
+        maxPossibleScore += gibot.points;
+      }
+      responses.push({ amalItemId: idle.id, valueBoolean: true, valueNumber: null, valueText: null, score: idle.points, maxScore: idle.points });
+      totalScore = round2(totalScore + idle.points);
+      maxPossibleScore = round2(maxPossibleScore + idle.points);
+      await prisma.dailyAmalEntry.update({ where: { id: entry.id }, data: { responses, totalScore, maxPossibleScore, completionPercentage: pct(totalScore, maxPossibleScore) } });
+      splitDays += 1;
+    }
+  }
+  return { miswakDays, splitDays };
 }

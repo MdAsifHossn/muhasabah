@@ -8,7 +8,6 @@ import { CommentDeleteButton, CommentForm } from "@/components/amalnama/comment-
 import { GridMonthPicker, PrintGridButton } from "@/components/amalnama/grid-month-picker";
 import { DailyEntryActions } from "@/components/amalnama/daily-entry-actions";
 import { toBn } from "@/components/amalnama/report-data";
-import { weekdayLabels } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 /**
@@ -65,7 +64,8 @@ export type GridViewItem = {
 };
 
 export type GridCellState = "done" | "partial" | "missed" | "noEntry" | "exempt" | "offDay";
-export type GridCell = { state: GridCellState; display: string; title?: string };
+/** [books]: দ্বীনি বই পাঠ — the books read that day. */
+export type GridCell = { state: GridCellState; display: string; title?: string; books?: string[] };
 
 export type GridColumn = {
   key: string;
@@ -215,6 +215,8 @@ export function GridView({
   viewerId: string;
   canManage: boolean;
 }) {
+  // দ্বীনি বই: every book read on the days shown, once each.
+  const periodBooks = [...new Map(rows.flatMap((row) => row.cells.flatMap((cell) => cell.books ?? [])).map((title) => [title.normalize("NFC").trim().toLowerCase(), title])).values()];
   const monthBands: Array<{ key: string; label: string; span: number }> = [];
   for (const column of columns) {
     const last = monthBands[monthBands.length - 1];
@@ -315,13 +317,9 @@ export function GridView({
               <tr key={row.item.id} className={cn("group", row.highlight && "bg-gold-soft/60")} data-highlight={row.highlight ? "true" : undefined}>
                 <th scope="row" className={`sticky left-0 z-10 ${AMAL_COL} border-b border-hairline ${row.highlight ? "bg-gold-soft" : "bg-surface"} px-2 py-1.5 text-left align-middle shadow-[4px_0_8px_-6px] shadow-black/25 transition-colors group-hover:bg-primary-soft/35 sm:px-3 sm:py-2`}>
                   <span className={cn("line-clamp-3 text-[11px] font-semibold leading-[14px] sm:line-clamp-2 sm:text-xs sm:leading-4", row.highlight ? "text-gold-foreground" : "text-foreground")}>{row.item.titleBn}</span>
-                  <span className="hidden truncate text-[10px] leading-4 text-subtle-foreground sm:block">
-                    {row.item.specificDay ? `শুধু ${weekdayLabels[row.item.specificDay]} • ` : ""}
-                    {row.item.targetValue ? `লক্ষ্য ${toBn(row.item.targetValue)} ${row.item.unit ?? ""}` : `+${toBn(row.item.points)} পয়েন্ট`}
-                  </span>
                 </th>
                 {row.cells.map((cell, index) => (
-                  <td key={`${row.item.id}-${columns[index].key}`} className={cn(`h-11 ${DAY_COL} border-b border-l border-hairline text-center align-middle transition-[filter] group-hover:brightness-105`, cellTone[cell.state])} title={cell.title}>
+                  <td key={`${row.item.id}-${columns[index].key}`} className={cn(`h-11 ${DAY_COL} border-b border-l border-hairline text-center align-middle transition-[filter] group-hover:brightness-105`, cellTone[cell.state], row.highlight && cell.state === "missed" && "!bg-danger/35")} title={cell.title} data-books={cell.books?.join("\n")}>
                     <CellContent cell={cell} />
                   </td>
                 ))}
@@ -364,6 +362,13 @@ export function GridView({
           </tfoot>
         </table>
       </div>
+
+      {periodBooks.length ? (
+        <p className="rounded-xl border border-hairline bg-surface px-3 py-2 text-sm leading-6">
+          <span className="font-semibold">এই দিনগুলোতে পড়া দ্বীনি বই: </span>
+          {periodBooks.join(", ")}
+        </p>
+      ) : null}
 
       {truncatedNote ? <p className="rounded-xl border border-dashed border-hairline-strong px-3 py-2 text-center text-xs text-muted-foreground">{truncatedNote}</p> : null}
 

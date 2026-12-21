@@ -4,7 +4,7 @@ import { AmalAudience, AmalCategory, AmalInputType, Role, Weekday } from "@prism
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { syncAmalCatalog } from "../../../prisma/amal-catalog";
+import { migrateAmalData, syncAmalCatalog } from "../../../prisma/amal-catalog";
 import { actionError } from "@/lib/action-error";
 import { getStorageCycle } from "@/lib/cycles";
 import { notifyReview } from "@/lib/notifications";
@@ -146,8 +146,10 @@ export async function deleteAmalItem(itemId: string): Promise<{ archived: boolea
 export async function resyncAmalCatalog() {
   await requireAdmin();
   const result = await syncAmalCatalog(prisma);
+  // One-time fixes for the changed amals (মিসওয়াক count, গীবত / অনর্থক কথা split) — skips what is already done.
+  const migrated = await migrateAmalData(prisma);
   refreshDashboard();
-  return result;
+  return { ...result, ...migrated };
 }
 
 /** Cycle review — written by an Ustadh or an আমল-অ্যাডমিন, optionally shown to the member. */

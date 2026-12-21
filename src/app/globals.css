@@ -737,6 +737,9 @@
 .print-sheet__comment i { display: block; height: 7mm; border-bottom: 0.6px solid var(--ps-line); }
 .print-sheet__comment p { display: flex; justify-content: flex-end; align-items: flex-end; gap: 6px; margin-top: 8px; }
 .print-sheet__comment p span { display: inline-block; width: 45mm; border-bottom: 0.7px solid var(--ps-ink); }
+.print-sheet__bottom { display: grid; grid-template-columns: 55fr 45fr; gap: 8px; break-inside: avoid; }
+.print-sheet__books { margin-top: 8px; border: 0.7px solid var(--ps-line); padding: 4px 8px 6px; font-size: 10.5px; }
+.print-sheet__books p { margin-top: 3px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .print-roomy .print-sheet__table { font-size: 11px; }
 .print-medium .print-sheet__table { font-size: 9.5px; }
 .print-medium .print-sheet__table .col-name { width: 42mm; }

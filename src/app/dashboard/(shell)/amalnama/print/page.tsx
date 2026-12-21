@@ -102,6 +102,9 @@ export default async function AmalnamaPrintPage({
     return { item, marks, done };
   });
 
+  // দ্বীনি বই: the books read on these days, once each, shown beside the comment box.
+  const books = blank ? [] : [...new Map(report.days.flatMap((day) => [...day.outcomes.values()].flatMap((o) => o.books ?? [])).map((title) => [title.normalize("NFC").trim().toLowerCase(), title])).values()];
+
   const dense = report.days.length > 14 ? "dense" : report.days.length > 7 ? "medium" : "roomy";
   const first = report.days[0];
   const last = report.days[report.days.length - 1];
@@ -191,14 +194,22 @@ export default async function AmalnamaPrintPage({
           </tfoot>
         </table>
 
-        <section className="print-sheet__comment">
-          <b>উস্তাদজির মন্তব্য</b>
-          <i />
-          <i />
-          <p>
-            স্বাক্ষর: <span />
-          </p>
-        </section>
+        <div className={books.length ? "print-sheet__bottom" : undefined}>
+          <section className="print-sheet__comment">
+            <b>উস্তাদজির মন্তব্য</b>
+            <i />
+            <i />
+            <p>
+              স্বাক্ষর: <span />
+            </p>
+          </section>
+          {books.length ? (
+            <section className="print-sheet__books">
+              <b>দ্বীনি বই</b>
+              <p>{books.join(", ")}</p>
+            </section>
+          ) : null}
+        </div>
       </article>
     </div>
   );

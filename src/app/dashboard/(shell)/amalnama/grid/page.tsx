@@ -273,7 +273,8 @@ async function GridData({
       return {
         state: result.outcome,
         display: `${toBn(value)}${item.unit ? `\n${item.unit}` : ""}`,
-        title: `${toBn(value)} ${item.unit ?? ""}`,
+        title: `${toBn(value)} ${item.unit ?? ""}` + (result.books?.length ? ` — ${result.books.join(", ")}` : ""),
+        books: result.books?.length ? result.books : undefined,
       };
     });
     return { item, cells, missedCount, doneCount, highlight: HIGHLIGHT_TITLE.test(item.titleBn) };

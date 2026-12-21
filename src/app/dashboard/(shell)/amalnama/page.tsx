@@ -7,6 +7,7 @@ import { HiddenAmalnamaCard } from "@/components/amalnama/member-report";
 import { PerfectDayCelebration } from "@/components/amalnama/perfect-day-celebration";
 import { PeriodToggle } from "@/components/amalnama/period-toggle";
 import { EmptyState } from "@/components/design/empty-state";
+import { cleanBookList, parseBookList, takesBooks } from "@/lib/amal-books";
 import { applicableItems, isNaflFastingItem, naflFastingReasonFor } from "@/lib/amal-rules";
 import { categoryLabels } from "@/lib/constants";
 import { findEntryForDay } from "@/lib/cycles";
@@ -51,7 +52,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
   const weekday = getBangladeshWeekday(date);
   const isFriday = weekday === "FRIDAY";
 
-  const [viewer, allItems, entry] = await Promise.all([
+  const [viewer, allItems, entry, myBooks] = await Promise.all([
     prisma.user.findUnique({
       where: { id: targetUserId },
       select: {
@@ -65,6 +66,8 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
     }),
     prisma.amalItem.findMany({ where: { isActive: true }, orderBy: { order: "asc" } }),
     inFuture ? null : findEntryForDay(targetUserId, date),
+    // The member's own book list, to pick from on দ্বীনি বই পাঠ.
+    prisma.book.findMany({ where: { userId: targetUserId }, orderBy: { createdAt: "asc" }, select: { title: true } }),
   ]);
   if (!viewer) return <EmptyState title="সদস্যটি পাওয়া যায়নি" description="এই সদস্যের আমলনামা আর খুঁজে পাওয়া যাচ্ছে না।" />;
 
@@ -103,8 +106,10 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
           : item.inputType === "TEXT"
             ? (response?.valueText ?? "")
             : (response?.valueNumber ?? 0),
+      books: takesBooks(item) ? parseBookList(response?.valueText) : undefined,
     };
   });
+  const bookOptions = cleanBookList(myBooks.map((book) => book.title));
 
   const meta = {
     title: otherMember ? `${viewer.name}-এর ${dateKey ? formatBanglaDate(date) : day === "today" ? "আজকের" : "গতকালের"} আমলনামা` : dateKey ? `${formatBanglaDate(date)}-এর আমলনামা` : day === "today" ? "আজকের আমলনামা" : "গতকালের আমলনামা",
@@ -166,6 +171,7 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
             memberId={staffEditor ? targetUserId : undefined}
             staffEditor={staffEditor}
             dateKey={dateKey ?? undefined}
+            bookOptions={bookOptions}
             excuseSlot={isFemale && !dateKey ? <PeriodToggle key="excuse" isPeriod={isPeriodDay} day={day} disabled={locked} memberId={otherMember ? targetUserId : undefined} /> : null}
           />
           {!otherMember ? <PerfectDayCelebration /> : null}

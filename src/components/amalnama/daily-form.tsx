@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { actionErrorMessage } from "@/lib/action-error";
 import { saveDailyAmalnama } from "@/lib/actions/amalnama";
+import { bookKey, cleanBookList, MAX_BOOK_TITLE, takesBooks } from "@/lib/amal-books";
 import { calculateAmalItemScore } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,8 @@ export type DailyFormItem = {
   /** Weekday name when this amal applies only on one day (জুমা, সোম/বৃহস্পতির রোজা). */
   dayLabel: string | null;
   initial: boolean | number | string;
+  /** দ্বীনি বই পাঠ only: the books read that day. */
+  books?: string[];
 };
 
 export type DailyFormMeta = {
@@ -133,6 +136,7 @@ export function DailyForm({
   memberId,
   staffEditor = false,
   dateKey,
+  bookOptions = [],
 }: {
   day: "today" | "yesterday";
   items: DailyFormItem[];
@@ -145,12 +149,20 @@ export function DailyForm({
   memberId?: string;
   staffEditor?: boolean;
   dateKey?: string;
+  /** The member's own book list, to pick from. */
+  bookOptions?: string[];
 }) {
   const router = useRouter();
   // What the user changed since opening the form. Toggling ওজর swaps the item list but must keep these edits;
   // items the user has not touched fall back to the saved answer.
   const [edited, setValues] = useState<Record<string, Value>>({});
   const values = useMemo<Record<string, Value>>(() => ({ ...Object.fromEntries(items.map((item) => [item.id, item.initial])), ...edited }), [items, edited]);
+  const [bookEdits, setBookEdits] = useState<Record<string, string[]>>({});
+  const booksOf = (item: DailyFormItem) => bookEdits[item.id] ?? item.books ?? [];
+  const setBooks = (id: string, books: string[]) => {
+    setBookEdits((current) => ({ ...current, [id]: cleanBookList(books) }));
+    setDirty(true);
+  };
   const [note, setNote] = useState(personalNote);
   const [dirty, setDirty] = useState(false);
   const [pendingIntent, setPendingIntent] = useState<"draft" | "submit" | null>(null);
@@ -214,6 +226,7 @@ export function DailyForm({
       if (item.inputType === "BOOLEAN") {
         if (value === true) formData.set(`item_${item.id}`, "on");
       } else formData.set(`item_${item.id}`, String(value ?? ""));
+      if (takesBooks(item)) formData.set(`books_${item.id}`, booksOf(item).join("\n"));
     }
     setPendingIntent(intent);
     startTransition(async () => {
@@ -378,6 +391,7 @@ export function DailyForm({
                   {section.items.map((item) => (
                     <li key={item.id}>
                       <AmalRow item={item} value={values[item.id]} onChange={(value) => set(item.id, value)} disabled={locked} accent={style} />
+                      {takesBooks(item) ? <BookPicker books={booksOf(item)} options={bookOptions} disabled={locked} onChange={(books) => setBooks(item.id, books)} /> : null}
                     </li>
                   ))}
                 </ul>
@@ -530,7 +544,7 @@ function AmalRow({
             className={cn("inline-flex h-12 shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold shadow-sm transition active:scale-95 disabled:shadow-none", reached ? cn("bg-transparent ring-1 ring-current", accent.text) : cn("text-white hover:brightness-110", accent.bar))}
           >
             {reached ? <CheckCheck className="size-4" /> : <Target className="size-4" />}
-            {reached ? "লক্ষ্য পূরণ হয়েছে" : `লক্ষ্য ${toBn(target)} পূরণ`}
+            {target === 1 ? (reached ? "সম্পন্ন হয়েছে" : "সম্পন্ন") : reached ? "লক্ষ্য পূরণ হয়েছে" : `লক্ষ্য ${toBn(target)} পূরণ`}
           </button>
         ) : null}
       </div>
@@ -540,6 +554,87 @@ function AmalRow({
         </div>
         {target > 0 ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{toBn(numeric)} / {toBn(target)} {item.unit}</span> : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Which books were read today (দ্বীনি বই পাঠ): pick several from the member's own list, or type a new one —
+ * it joins their list when the amalnama is saved. The same book cannot be added twice.
+ */
+function BookPicker({ books, options, disabled, onChange }: { books: string[]; options: string[]; disabled: boolean; onChange: (books: string[]) => void }) {
+  const [draft, setDraft] = useState("");
+  const chosen = new Set(books.map(bookKey));
+  const remaining = options.filter((title) => !chosen.has(bookKey(title)));
+  const add = (title: string) => {
+    const clean = title.normalize("NFC").replace(/\s+/g, " ").trim();
+    if (clean.length < 2) return;
+    if (chosen.has(bookKey(clean))) {
+      toast.info("এই বইটি আগেই বাছা আছে।");
+      return;
+    }
+    // A name that is already in the list (other spelling of the same letters) is used as it is there.
+    const known = options.find((option) => bookKey(option) === bookKey(clean));
+    onChange([...books, known ?? clean]);
+    setDraft("");
+  };
+  return (
+    <div className="space-y-2.5 border-t border-dashed px-4 pb-4 pt-3 sm:px-5">
+      <p className="text-[13px] font-semibold text-muted-foreground">আজ কোন কোন বই পড়েছেন?</p>
+      {books.length ? (
+        <div className="flex flex-wrap gap-1.5">
+          {books.map((title) => (
+            <span key={bookKey(title)} className="inline-flex max-w-full items-center gap-1 rounded-full bg-cat-reading/12 py-1 pl-3 pr-1 text-[13px] font-medium text-cat-reading">
+              <span className="truncate">{title}</span>
+              {!disabled ? (
+                <button type="button" aria-label={`${title} বাদ দিন`} onClick={() => onChange(books.filter((book) => bookKey(book) !== bookKey(title)))} className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-cat-reading/15">
+                  ×
+                </button>
+              ) : null}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {!disabled ? (
+        <div className="flex flex-wrap gap-2">
+          {remaining.length ? (
+            <select
+              value=""
+              onChange={(event) => event.target.value && add(event.target.value)}
+              aria-label="আমার বইয়ের তালিকা থেকে বাছুন"
+              className="field-3d h-11 min-w-0 flex-1 basis-44 rounded-lg px-3 text-sm"
+            >
+              <option value="">আমার তালিকা থেকে বাছুন…</option>
+              {remaining.map((title) => (
+                <option key={bookKey(title)} value={title}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <div className="flex min-w-0 flex-1 basis-56 gap-2">
+            <input
+              value={draft}
+              maxLength={MAX_BOOK_TITLE}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  add(draft);
+                }
+              }}
+              placeholder="নতুন বইয়ের নাম"
+              aria-label="নতুন বইয়ের নাম"
+              className="field-3d h-11 min-w-0 flex-1 rounded-lg px-3 text-sm"
+            />
+            <Button type="button" variant="outline" className="h-11" disabled={draft.trim().length < 2} onClick={() => add(draft)}>
+              যোগ
+            </Button>
+          </div>
+        </div>
+      ) : books.length ? null : (
+        <p className="text-xs text-subtle-foreground">কোনো বই লেখা হয়নি।</p>
+      )}
     </div>
   );
 }

@@ -1,12 +1,13 @@
 "use server";
 
-import { AmalInputType, DailyEntryStatus, Gender } from "@prisma/client";
+import { AmalInputType, BookStatus, DailyEntryStatus, Gender } from "@prisma/client";
 import { addDays } from "date-fns";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { getAmalCommentClient } from "@/components/amalnama/comment-db";
 import { actionError } from "@/lib/action-error";
+import { bookKey, cleanBookList, joinBookList, parseBookList, takesBooks } from "@/lib/amal-books";
 import { applicableItems } from "@/lib/amal-rules";
 import { findEntryForDay, getStorageCycle } from "@/lib/cycles";
 import { bangladeshDateKey, formatBanglaDate, getBangladeshToday, getBangladeshWeekday, isWithinMemberEditWindow, MEMBER_EDIT_DAYS, startOfBangladeshDay } from "@/lib/dates";
@@ -81,6 +82,8 @@ export async function saveDailyAmalnama(formData: FormData) {
 
   const isPeriodDay = existing?.isPeriodDay ?? false;
   const items = applicableItems(allItems, { gender: viewer?.gender ?? Gender.OTHER, weekday, isPeriodDay, date });
+  const previous = new Map((existing?.responses ?? []).map((response) => [response.amalItemId, response]));
+  const pickedBooks: string[] = [];
   const responses = items.map((item) => {
     const raw = formData.get(`item_${item.id}`);
     const value =
@@ -90,11 +93,19 @@ export async function saveDailyAmalnama(formData: FormData) {
           ? String(raw ?? "").trim()
           : Math.min(100000, Math.max(0, Number.isFinite(Number(raw ?? 0)) ? Number(raw ?? 0) : 0));
     const score = calculateAmalItemScore(item, value);
+    // দ্বীনি বই পাঠ: the books read that day ride along with the page count. An older app that does not send
+    // the field keeps what was saved before.
+    let books: string | undefined;
+    if (takesBooks(item)) {
+      const field = `books_${item.id}`;
+      books = formData.has(field) ? joinBookList(cleanBookList(String(formData.get(field) ?? "").split("\n"))) : (previous.get(item.id)?.valueText ?? undefined);
+      pickedBooks.push(...parseBookList(books));
+    }
     return {
       amalItemId: item.id,
       valueBoolean: typeof value === "boolean" ? value : undefined,
       valueNumber: typeof value === "number" ? value : undefined,
-      valueText: typeof value === "string" ? value : undefined,
+      valueText: typeof value === "string" ? value : books,
       score,
       maxScore: item.points,
     };
@@ -116,6 +127,7 @@ export async function saveDailyAmalnama(formData: FormData) {
     const cycle = await getStorageCycle(session.user.id);
     await prisma.dailyAmalEntry.create({ data: { userId: targetUserId, cycleId: cycle.id, date, isPeriodDay: false, ...data } });
   }
+  if (pickedBooks.length) await rememberBooks(targetUserId, pickedBooks);
 
   // Tell Ustadhji when a member's takbir-e-ula / awwal-waqt streak reaches 40, 80, 120 … days,
   // and Ustadhji + আমল-অ্যাডমিনদের when a day is submitted for the first time (a hidden amalnama never notifies).
@@ -217,4 +229,13 @@ export async function deleteAmalComment(commentId: string) {
   if (comment.authorId !== session.user.id && !isStaffRole(session.user.role)) throw actionError(403, "এই মন্তব্য মুছে ফেলার অনুমতি নেই।");
   await client.amalComment.delete({ where: { id: commentId } });
   revalidatePath("/dashboard", "layout");
+}
+
+/** Adds the books picked on a day to the member's own book list — a book already there is never added again. */
+async function rememberBooks(userId: string, titles: string[]) {
+  const mine = await prisma.book.findMany({ where: { userId }, select: { title: true } });
+  const known = new Set(mine.map((book) => bookKey(book.title)));
+  const fresh = cleanBookList(titles).filter((title) => !known.has(bookKey(title)));
+  for (const title of fresh) await prisma.book.create({ data: { userId, title, status: BookStatus.READING } });
+  if (fresh.length) revalidatePath("/dashboard/books");
 }

@@ -1,5 +1,6 @@
 import type { AmalItem, DailyAmalEntry, Gender } from "@prisma/client";
 import { addDays } from "date-fns";
+import { parseBookList, takesBooks } from "@/lib/amal-books";
 
 import { applicableItems } from "@/lib/amal-rules";
 import { bangladeshDateKey, getBangladeshWeekday, startOfBangladeshDay, type WeekdayName } from "@/lib/dates";
@@ -35,7 +36,8 @@ export type ReportDay = {
   isPeriodDay: boolean;
   /** Amals that applied on this day, in display order. */
   items: ReportItem[];
-  outcomes: Map<string, { outcome: ItemOutcome; value: number | null }>;
+  /** [books]: দ্বীনি বই পাঠ — names of the books read that day. */
+  outcomes: Map<string, { outcome: ItemOutcome; value: number | null; books?: string[] }>;
   score: number;
   max: number;
   /** null when there is no entry for the day. */
@@ -99,7 +101,7 @@ export function buildReport({
       (item) => ((createdKey.get(item.id) ?? "") <= key || answered.has(item.id)) && item.isActive,
     );
 
-    const outcomes = new Map<string, { outcome: ItemOutcome; value: number | null }>();
+    const outcomes = new Map<string, { outcome: ItemOutcome; value: number | null; books?: string[] }>();
     let score = 0;
     let max = 0;
     let done = 0;
@@ -119,7 +121,7 @@ export function buildReport({
           missed += 1;
           missedByItem.set(item.id, (missedByItem.get(item.id) ?? 0) + 1);
         }
-        outcomes.set(item.id, { outcome, value: response?.valueNumber ?? null });
+        outcomes.set(item.id, { outcome, value: response?.valueNumber ?? null, books: takesBooks(item) ? parseBookList(response?.valueText) : undefined });
       }
     }
 
