@@ -130,8 +130,8 @@ const RENAMED_LEGACY: Record<string, string> = {};
  * - Each catalog amal is found by its fixed key (`catalogKey` on the row). A row without a key yet (lists made before
  *   keys existed) is found once by its title / legacy titles and gets the key. If there is no system row but Ustadhji
  *   made one with the same title, that row is ADOPTED instead of creating a second copy.
- * - The NAME of an existing row is never changed: the name set in the admin panel stays. Category, type, target,
- *   points, audience, day and order go back to the catalog's values.
+ * - The NAME and POINTS of an existing row are never changed: what was set in the admin panel stays. Category, type,
+ *   target, audience, day and order go back to the catalog's values.
  * - `isActive` of an existing row is never changed (an amal Ustadhji switched off stays off; it is hidden everywhere).
  * - A second row for the same amal is deleted if no entry used it, otherwise switched off.
  */
@@ -176,7 +176,6 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
       inputType: item.inputType ?? AmalInputType.BOOLEAN,
       targetValue: item.targetValue ?? null,
       unit: item.unit ?? null,
-      points: item.points ?? 1,
       genderScope: item.genderScope ?? AmalAudience.ALL,
       specificDay: item.specificDay ?? null,
       exemptOnPeriod: item.exemptOnPeriod ?? false,
@@ -184,11 +183,11 @@ export async function syncAmalCatalog(prisma: PrismaClient) {
       catalogKey: item.key,
     };
     if (existing) {
-      // `titleBn` and `isActive` are deliberately absent: an existing row keeps its name and on/off state.
+      // `titleBn`, `points` and `isActive` are deliberately absent: an existing row keeps the name, points and on/off state set in the admin panel.
       await prisma.amalItem.update({ where: { id: existing.id }, data: adoptable ? { ...data, createdById: null } : data });
       updated += 1;
     } else {
-      await prisma.amalItem.create({ data: { ...data, titleBn: item.titleBn, isActive: true, createdById: null } });
+      await prisma.amalItem.create({ data: { ...data, titleBn: item.titleBn, points: item.points ?? 1, isActive: true, createdById: null } });
       created += 1;
     }
   }
