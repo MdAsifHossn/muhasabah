@@ -110,10 +110,13 @@ export function buildReport({
     if (entry) {
       for (const item of dayItems) {
         const response = answered.get(item.id);
-        max += item.points;
-        const gained = response ? Math.min(response.score, item.points) : 0;
+        // A saved day is judged by the points it was saved with (`maxScore`), so changing an amal's points in the
+        // admin panel never turns an old ✓ into ½. Days without an answer use the current points.
+        const full = response && response.maxScore > 0 ? response.maxScore : item.points;
+        max += full;
+        const gained = response ? Math.min(response.score, full) : 0;
         score += gained;
-        const ratio = item.points > 0 ? gained / item.points : response ? 1 : 0;
+        const ratio = full > 0 ? gained / full : response ? 1 : 0;
         const outcome: ItemOutcome = response && ratio >= 1 ? "done" : gained > 0 ? "partial" : "missed";
         if (outcome === "done") done += 1;
         else if (outcome === "partial") partial += 1;
