@@ -9,6 +9,7 @@ import { getAmalCommentClient } from "@/components/amalnama/comment-db";
 import { actionError } from "@/lib/action-error";
 import { bookKey, cleanBookList, joinBookList, parseBookList, takesBooks } from "@/lib/amal-books";
 import { applicableItems } from "@/lib/amal-rules";
+import { TICK_VALUE, tickOrCount } from "@/lib/amal-tick";
 import { findEntryForDay, getStorageCycle } from "@/lib/cycles";
 import { bangladeshDateKey, formatBanglaDate, getBangladeshToday, getBangladeshWeekday, isWithinMemberEditWindow, MEMBER_EDIT_DAYS, startOfBangladeshDay } from "@/lib/dates";
 import { notifyAmalnamaSubmitted, notifyStreakMilestone } from "@/lib/notifications";
@@ -89,7 +90,9 @@ export async function saveDailyAmalnama(formData: FormData) {
     const value =
       item.inputType === AmalInputType.BOOLEAN
         ? raw === "on" || raw === "true"
-        : item.inputType === AmalInputType.TEXT
+        : tickOrCount(item) && raw === TICK_VALUE
+          ? true
+          : item.inputType === AmalInputType.TEXT
           ? String(raw ?? "").trim()
           : Math.min(100000, Math.max(0, Number.isFinite(Number(raw ?? 0)) ? Number(raw ?? 0) : 0));
     const score = calculateAmalItemScore(item, value);

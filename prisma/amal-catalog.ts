@@ -81,7 +81,7 @@ export const AMAL_CATALOG: CatalogItem[] = [
   { titleBn: "নির্ধারিত যিকির", legacy: ["প্রতিদিন ৭০০ বার নির্ধারিত যিকির"], category: AmalCategory.DHIKR, inputType: AmalInputType.COUNT, targetValue: 700, unit: "বার", points: 2 },
 
   // ── সুন্নাহ ──
-  // কতবার মিসওয়াক করেছেন লেখা যায়; একবার করলেই পূর্ণ (পাশের "সম্পন্ন" বোতাম)। আগের টিক = ১ বার (migrateAmalData)।
+  // টিক দেওয়া যায়, অথবা কতবার মিসওয়াক করেছেন লেখা যায় (src/lib/amal-tick.ts); একবার করলেই পূর্ণ। আগের টিক টিকই থাকে (migrateAmalData)।
   { titleBn: "অজুর আগে মিসওয়াক করা", legacy: ["প্রত্যেক অজুর পূর্বে মিসওয়াক করা"], category: AmalCategory.SUNNAH, inputType: AmalInputType.COUNT, targetValue: 1, unit: "বার" },
   { titleBn: "দৈনন্দিন কাজে মাসনুন দোয়া পড়া", legacy: ["প্রত্যেক কাজে মাসনুন দুয়ার আমল"], category: AmalCategory.SUNNAH },
 
@@ -198,7 +198,8 @@ type StoredResponse = { amalItemId: string; valueBoolean?: boolean | null; value
 
 /**
  * One-time data fixes that go with catalog changes. Safe to run again and again (each step skips what is done):
- * - মিসওয়াক became a count: an old tick becomes "১ বার", an old blank "০".
+ * - মিসওয়াক can be ticked or counted: the ticks that an earlier version of this step turned into "১ বার"
+ *   (every day up to 21 Dec 2026) are ticks again.
  * - "গীবত ও অনর্থক কথা" was split in two: on every day submitted before the split, both get a tick.
  * Runs after [syncAmalCatalog] (the Admin's "ক্যাটালগ সিঙ্ক" button).
  */
@@ -215,12 +216,15 @@ export async function migrateAmalData(prisma: PrismaClient) {
   let splitDays = 0;
 
   if (miswak) {
-    const entries = await prisma.dailyAmalEntry.findMany({ where: { responses: { some: { amalItemId: miswak.id } } }, select: { id: true, responses: true } });
+    const entries = await prisma.dailyAmalEntry.findMany({
+      where: { date: { lt: new Date("2026-12-22T00:00:00+06:00") }, responses: { some: { amalItemId: miswak.id } } },
+      select: { id: true, responses: true },
+    });
     for (const entry of entries) {
       const responses = entry.responses as StoredResponse[];
       const old = responses.find((r) => r.amalItemId === miswak.id);
-      if (!old || old.valueNumber != null) continue;
-      const next = responses.map((r) => (r.amalItemId === miswak.id ? { ...r, valueNumber: r.valueBoolean ? 1 : 0, valueBoolean: null } : r));
+      if (!old || old.valueBoolean != null || old.valueNumber !== 1) continue;
+      const next = responses.map((r) => (r.amalItemId === miswak.id ? { ...r, valueBoolean: true, valueNumber: null } : r));
       await prisma.dailyAmalEntry.update({ where: { id: entry.id }, data: { responses: next } });
       miswakDays += 1;
     }

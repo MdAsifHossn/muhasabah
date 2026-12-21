@@ -12,6 +12,8 @@ type ScoredItem = { inputType: AmalInputType | `${AmalInputType}`; points: numbe
 export function calculateAmalItemScore(item: ScoredItem, value: ResponseValue) {
   if (item.inputType === "BOOLEAN") return value === true ? item.points : 0;
   if (item.inputType === "TEXT") return typeof value === "string" && value.trim() ? item.points : 0;
+  // A ticked count amal (মিসওয়াক: tick or count) is done.
+  if (value === true) return item.points;
   const numericValue = typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
   if (!item.targetValue || item.targetValue <= 0) return numericValue > 0 ? item.points : 0;
   return Math.round(Math.min(numericValue / item.targetValue, 1) * item.points * 100) / 100;

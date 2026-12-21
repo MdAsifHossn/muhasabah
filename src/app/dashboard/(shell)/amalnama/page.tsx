@@ -8,6 +8,7 @@ import { PerfectDayCelebration } from "@/components/amalnama/perfect-day-celebra
 import { PeriodToggle } from "@/components/amalnama/period-toggle";
 import { EmptyState } from "@/components/design/empty-state";
 import { cleanBookList, parseBookList, takesBooks } from "@/lib/amal-books";
+import { tickOrCount } from "@/lib/amal-tick";
 import { applicableItems, isNaflFastingItem, naflFastingReasonFor } from "@/lib/amal-rules";
 import { categoryLabels } from "@/lib/constants";
 import { findEntryForDay } from "@/lib/cycles";
@@ -105,7 +106,9 @@ export default async function AmalnamaPage({ searchParams }: { searchParams: Pro
           ? (response?.valueBoolean ?? false)
           : item.inputType === "TEXT"
             ? (response?.valueText ?? "")
-            : (response?.valueNumber ?? 0),
+            : tickOrCount(item) && response?.valueBoolean === true
+              ? true
+              : (response?.valueNumber ?? 0),
       books: takesBooks(item) ? parseBookList(response?.valueText) : undefined,
     };
   });

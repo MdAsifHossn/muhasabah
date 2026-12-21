@@ -1,5 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { Role } from "@prisma/client";
+import { tickOrCount, tickOrCountShows } from "@/lib/amal-tick";
 import { format, subDays } from "date-fns";
 import { bn } from "date-fns/locale";
 import { ShieldAlert } from "lucide-react";
@@ -267,7 +268,7 @@ async function GridData({
         return { state: "missed", display: "✗" };
       }
       if (result.outcome === "done") doneCount += 1;
-      if (item.inputType === "BOOLEAN" || item.inputType === "TEXT")
+      if (item.inputType === "BOOLEAN" || item.inputType === "TEXT" || (tickOrCount(item) && tickOrCountShows(result.value) === "tick"))
         return { state: result.outcome, display: "✓" };
       const value = result.value ?? 0;
       return {

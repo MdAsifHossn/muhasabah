@@ -37,6 +37,7 @@ import { Textarea } from "@/components/ui/input";
 import { actionErrorMessage } from "@/lib/action-error";
 import { saveDailyAmalnama } from "@/lib/actions/amalnama";
 import { bookKey, cleanBookList, MAX_BOOK_TITLE, takesBooks } from "@/lib/amal-books";
+import { TICK_VALUE, tickOrCount } from "@/lib/amal-tick";
 import { calculateAmalItemScore } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
@@ -225,7 +226,7 @@ export function DailyForm({
       const value = values[item.id];
       if (item.inputType === "BOOLEAN") {
         if (value === true) formData.set(`item_${item.id}`, "on");
-      } else formData.set(`item_${item.id}`, String(value ?? ""));
+      } else formData.set(`item_${item.id}`, value === true && tickOrCount(item) ? TICK_VALUE : String(value ?? ""));
       if (takesBooks(item)) formData.set(`books_${item.id}`, booksOf(item).join("\n"));
     }
     setPendingIntent(intent);
@@ -508,10 +509,11 @@ function AmalRow({
     );
   }
 
-  const numeric = typeof value === "number" ? value : Number(value) || 0;
+  const ticked = value === true && tickOrCount(item);
+  const numeric = typeof value === "number" ? value : ticked ? 0 : Number(value) || 0;
   const target = item.targetValue ?? 0;
-  const reached = target > 0 && numeric >= target;
-  const ratio = target > 0 ? Math.min(1, numeric / target) : numeric > 0 ? 1 : 0;
+  const reached = ticked || (target > 0 && numeric >= target);
+  const ratio = ticked ? 1 : target > 0 ? Math.min(1, numeric / target) : numeric > 0 ? 1 : 0;
   return (
     <div className="px-4 py-3.5 sm:px-5">
       <div className="flex items-start justify-between gap-3">
@@ -536,7 +538,18 @@ function AmalRow({
           />
           <span className="shrink-0 text-sm text-muted-foreground">{item.unit}</span>
         </label>
-        {target > 0 ? (
+        {tickOrCount(item) ? (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-pressed={ticked}
+            onClick={() => onChange(ticked ? 0 : true)}
+            className={cn("inline-flex h-12 shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold shadow-sm transition active:scale-95", ticked ? cn("text-white", accent.bar) : cn("bg-transparent ring-1 ring-current", accent.text))}
+          >
+            <Check className="size-4 stroke-[3]" />
+            {ticked ? "টিক দেওয়া হয়েছে" : "শুধু টিক দিন"}
+          </button>
+        ) : target > 0 ? (
           <button
             type="button"
             disabled={disabled || reached}
@@ -544,7 +557,7 @@ function AmalRow({
             className={cn("inline-flex h-12 shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold shadow-sm transition active:scale-95 disabled:shadow-none", reached ? cn("bg-transparent ring-1 ring-current", accent.text) : cn("text-white hover:brightness-110", accent.bar))}
           >
             {reached ? <CheckCheck className="size-4" /> : <Target className="size-4" />}
-            {target === 1 ? (reached ? "সম্পন্ন হয়েছে" : "সম্পন্ন") : reached ? "লক্ষ্য পূরণ হয়েছে" : `লক্ষ্য ${toBn(target)} পূরণ`}
+            {reached ? "লক্ষ্য পূরণ হয়েছে" : `লক্ষ্য ${toBn(target)} পূরণ`}
           </button>
         ) : null}
       </div>
@@ -552,7 +565,9 @@ function AmalRow({
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
           <div className={cn("h-full rounded-full transition-[width] duration-500", accent.bar)} style={{ width: `${ratio * 100}%` }} />
         </div>
-        {target > 0 ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{toBn(numeric)} / {toBn(target)} {item.unit}</span> : null}
+        {tickOrCount(item) ? (
+          <span className="shrink-0 text-xs text-muted-foreground">{ticked ? "টিক দেওয়া" : numeric > 0 ? `${toBn(numeric)} ${item.unit ?? ""}` : "টিক দিন বা সংখ্যা লিখুন"}</span>
+        ) : target > 0 ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{toBn(numeric)} / {toBn(target)} {item.unit}</span> : null}
       </div>
     </div>
   );

@@ -145,7 +145,8 @@ const cellTone: Record<GridCellState, string> = {
   missed: "bg-danger-soft",
   exempt: "bg-female-soft",
   noEntry: "bg-surface-sunken/60",
-  offDay: "bg-surface",
+  // Not due that day (e.g. a Friday amal on other days): plain gray.
+  offDay: "bg-muted",
 };
 
 function SummaryStat({ label, value, note, tone }: { label: string; value: string; note?: string; tone: "primary" | "danger" | "gold" | "muted" | "female" }) {

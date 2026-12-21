@@ -1,5 +1,6 @@
 import { Role } from "@prisma/client";
 import { addDays, subDays } from "date-fns";
+import { tickOrCount, tickOrCountShows } from "@/lib/amal-tick";
 import type { CSSProperties } from "react";
 
 import { PrintControls } from "@/components/amalnama/print-controls";
@@ -18,7 +19,8 @@ export const metadata = { title: "আমলনামা প্রিন্ট" }
 const DAY_OPTIONS = [7, 14, 30] as const;
 type Mode = "until" | "blank";
 
-type Mark = { kind: "check" | "cross" | "dash" | "text" | "empty"; text?: string };
+/** "off": the amal does not apply that day (e.g. a Friday amal on other days) — a plain gray cell. */
+type Mark = { kind: "check" | "cross" | "dash" | "text" | "empty" | "off"; text?: string };
 
 /** Straight black strokes drawn as SVG (a font's italic ✓ / ✗ prints crooked and thin). */
 function Check() {
@@ -89,13 +91,15 @@ export default async function AmalnamaPrintPage({
   const rows = rowItems.map((item) => {
     let done = 0;
     const marks = report.days.map((day): Mark => {
-      if (blank) return { kind: "empty" };
-      if (!day.items.some((candidate) => candidate.id === item.id)) return day.isPeriodDay && item.exemptOnPeriod ? { kind: "dash" } : { kind: "empty" };
+      const applies = day.items.some((candidate) => candidate.id === item.id);
+      if (blank) return applies || item.specificDay === null ? { kind: "empty" } : { kind: "off" };
+      if (!applies) return day.isPeriodDay && item.exemptOnPeriod ? { kind: "dash" } : { kind: "off" };
       if (!day.entry) return { kind: "empty" };
       const result = day.outcomes.get(item.id);
       if (!result || result.outcome === "missed") return { kind: "cross" };
       if (result.outcome === "done") done += 1;
       const numeric = item.inputType !== "BOOLEAN" && item.inputType !== "TEXT";
+      if (tickOrCount(item)) return tickOrCountShows(result.value) === "tick" ? { kind: "check" } : { kind: "text", text: toBn(result.value ?? 0) };
       if (numeric && result.value) return { kind: "text", text: toBn(result.value) };
       return result.outcome === "partial" ? { kind: "text", text: "½" } : { kind: "check" };
     });
@@ -171,7 +175,7 @@ export default async function AmalnamaPrintPage({
                 <td className="col-serial">{toBn(index + 1)}</td>
                 <td className="col-name">{row.item.titleBn}</td>
                 {row.marks.map((mark, cell) => (
-                  <td key={cell}>
+                  <td key={cell} className={mark.kind === "off" ? "cell-off" : undefined}>
                     {mark.kind === "check" ? <Check /> : mark.kind === "cross" ? <Cross /> : mark.kind === "dash" ? <span className="mark-dash" /> : mark.kind === "text" ? <b className="mark-text">{mark.text}</b> : null}
                   </td>
                 ))}
